@@ -462,11 +462,34 @@ h2 { font-weight:300 !important; letter-spacing:-.02em; }
 details.menu-box > summary { background:#fff; font-weight:400; padding:13px 16px; }
 details.menu-box > summary:hover { background:#fafaf8; }
 .menu-content { border-top:1px solid #deded9; }
-.layout-top { grid-template-columns:1fr; gap:14px; margin-bottom:16px; }
-.cal-day { background:#f7f7f4; border-radius:2px; color:#777; }
-.cal-day.has-session { background:#e6efd8; border-color:#b8c9a4; color:#222; }
-.cal-day.selected { background:#3f6f93; border-color:#3f6f93; color:#fff; }
-.cal-dot { background:#5f7f3b; }
+.layout-top { grid-template-columns:220px minmax(0,1fr); gap:14px; margin-bottom:16px; }
+.layout-top > .panel:first-child { padding:12px; }
+.cal-header { margin-bottom:8px; gap:5px; }
+.cal-month-title { font-size:.86rem; }
+.cal-nav-btn { padding:3px 8px; min-width:26px; }
+.cal-grid { gap:3px; }
+.cal-dow { font-size:.62rem; padding-bottom:1px; }
+.cal-day {
+  aspect-ratio:auto; height:27px; min-height:27px; font-size:.72rem;
+  border-radius:2px; border:1px solid transparent; color:#555;
+}
+.cal-day.has-session {
+  background:#f5e3e3; border-color:#d7aaaa; color:#541f1f;
+  font-weight:600;
+}
+.cal-day.has-session:hover { background:#efd0d0; }
+.cal-day.selected {
+  background:#a94444; border-color:#873333; color:#fff;
+  font-weight:700;
+}
+.cal-dot { width:4px; height:4px; margin-top:0; background:#8e3333; }
+.cal-day.selected .cal-dot { background:#fff; }
+.session-list { margin-top:8px; padding-top:7px; max-height:110px; }
+.session-item { padding:4px 6px; font-size:.72rem; margin-bottom:3px; }
+@media (max-width:760px) {
+  .layout-top { grid-template-columns:1fr; }
+  .layout-top > .panel:first-child { max-width:280px; }
+}
 .session-item { background:#fafaf8; border-radius:2px; }
 .session-item:hover,.session-item.active { outline:1px solid #3f6f93; background:#edf3f7; }
 .cal-nav-btn,.btn-secondary,select {
@@ -760,6 +783,10 @@ td,th { border-bottom:1px solid #e8e8e3; }
       updateSelectedHeader(key, parsed);
       renderCalendar();
       recalcAll();
+      requestAnimationFrame(() => {
+        document.getElementById('selectedSessionTitle')?.closest('.panel')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     });
 
     function syncSessionVizFromQuick(val) {
@@ -904,6 +931,11 @@ td,th { border-bottom:1px solid #e8e8e3; }
         currentSession = parsed;
         updateSelectedHeader(dateKey, parsed);
         recalcAll();
+        // Bring the selected session and its visualization into view.
+        requestAnimationFrame(() => {
+          const vizPanel = document.getElementById('selectedSessionTitle')?.closest('.panel');
+          vizPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
       } catch (err) {
         document.getElementById('selectedSessionTitle').textContent = `Feil ved lasting av ${dateKey}.fit`;
         document.getElementById('selectedSessionMeta').textContent = err.message;
