@@ -1,0 +1,32 @@
+name: Update data manifest
+
+on:
+  push:
+    paths:
+      - 'data/*.fit'
+
+permissions:
+  contents: write
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate data/manifest.json
+        run: |
+          ls -1 data/*.fit 2>/dev/null | xargs -n 1 basename | sort > data/manifest.json.tmp || echo "[]" > data/manifest.json.tmp
+          node -e '
+            const fs = require("fs");
+            const lines = fs.readFileSync("data/manifest.json.tmp", "utf8")
+              .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            fs.writeFileSync("data/manifest.json", JSON.stringify(lines, null, 2) + "\n");
+            fs.unlinkSync("data/manifest.json.tmp");
+          '
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/manifest.json
+          git diff --staged --quiet || git commit -m "Update data/manifest.json"
+          git push
