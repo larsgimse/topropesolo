@@ -569,11 +569,11 @@ td,th { border-bottom:1px solid #e8e8e3; }
           <div class="picker-card">
             <span>Totaloversikt – visning</span>
             <select id="totalVizSelect" onchange="recalcAll()">
-              <option value="sessions_bar" selected>Klatret & drag per økt (kombinasjon)</option>
+              <option value="sessions_bar" selected>Høydemeter og stigninger per økt (kombinasjon)</option>
               <option value="sessions_line">Utvikling over tid (linje)</option>
               <option value="sessions_area">Klatret per økt (areal)</option>
               <option value="monthly">Månedsvis utvikling</option>
-              <option value="drags_total">Antall drag per økt</option>
+              <option value="drags_total">Antall stigninger per økt</option>
               <option value="heatmap">Aktivitets-heatmap (siste 16 uker)</option>
               <option value="none">Kun nøkkeltall (skjul graf)</option>
             </select>
@@ -582,14 +582,14 @@ td,th { border-bottom:1px solid #e8e8e3; }
             <span>Valgt økt – visning</span>
             <select id="sessionVizSelect" onchange="renderSessionViz()">
               <option value="profile" selected>Høyde & puls (profil)</option>
-              <option value="drags_bar">Drag-for-drag (høyde per drag)</option>
-              <option value="drags_hist">Drag-fordeling (høydebånd)</option>
+              <option value="drags_bar">Stigning for stigning (høyde)</option>
+              <option value="drags_hist">Fordeling av stigninger (høydebånd)</option>
               <option value="heart_rate">Puls – linje</option>
               <option value="heart_rate_area">Puls – areal</option>
               <option value="heart_rate_smooth">Puls – glattet kurve</option>
               <option value="heart_rate_hist">Pulsfordeling</option>
-              <option value="drag_duration">Varighet per drag</option>
-              <option value="drag_pulse">Høyde mot puls</option>
+              <option value="drag_duration">Varighet per stigning</option>
+              <option value="drag_pulse">Stigningshøyde mot puls</option>
             </select>
           </div>
         </div>
@@ -601,7 +601,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
       <div class="total-header">
         <div>
           <h2 style="margin:0; font-size:1.15rem;">Totaloversikt (alle økter)</h2>
-          <div class="subtitle" id="totalVizSubtitle">Klatret høydemeter og antall drag på tvers av økter</div>
+          <div class="subtitle" id="totalVizSubtitle">Klatrede høydemeter og antall stigninger på tvers av økter</div>
         </div>
         <span class="badge" id="totalSessionsBadge">0 økter</span>
       </div>
@@ -632,9 +632,9 @@ td,th { border-bottom:1px solid #e8e8e3; }
                 <tr>
                   <th>Dato</th>
                   <th>Fil</th>
-                  <th>Drag</th>
+                  <th>Stigninger</th>
                   <th>Klatret</th>
-                  <th>Maks drag</th>
+                  <th>Høyeste stigning</th>
                   <th>Snittpuls</th>
                 </tr>
               </thead>
@@ -680,18 +680,18 @@ td,th { border-bottom:1px solid #e8e8e3; }
             Visning:
             <select id="sessionVizQuickSelect" onchange="syncSessionVizFromQuick(this.value)">
               <option value="profile" selected>Høyde & puls</option>
-              <option value="drags_bar">Drag-for-drag</option>
-              <option value="drags_hist">Drag-fordeling</option>
+              <option value="drags_bar">Stigning for stigning</option>
+              <option value="drags_hist">Fordeling av stigninger</option>
               <option value="heart_rate">Puls – linje</option>
               <option value="heart_rate_area">Puls – areal</option>
               <option value="heart_rate_smooth">Puls – glattet kurve</option>
               <option value="heart_rate_hist">Pulsfordeling</option>
-              <option value="drag_duration">Varighet per drag</option>
-              <option value="drag_pulse">Høyde mot puls</option>
+              <option value="drag_duration">Varighet per stigning</option>
+              <option value="drag_pulse">Stigningshøyde mot puls</option>
             </select>
           </label>
           <label>
-            Min. drag: <strong id="minClimbVal">4.0 m</strong>
+            Min. stigning: <strong id="minClimbVal">4.0 m</strong>
             <input type="range" id="minClimbRange" min="1.5" max="10" step="0.5" value="4.0" oninput="recalcAll()" />
           </label>
           <label>
@@ -715,7 +715,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
     <!-- LUKKEDE MENYER FOR DETALJDATA -->
     <details class="menu-box">
       <summary>
-        <span>Registrerte klatredrag <span class="badge" id="dragCountBadge" style="margin-left:8px;">0 drag</span></span>
+        <span>Registrerte stigninger <span class="badge" id="dragCountBadge" style="margin-left:8px;">0 stigninger</span></span>
         <span class="chev">&#9654;</span>
       </summary>
       <div class="menu-content">
@@ -1241,9 +1241,9 @@ td,th { border-bottom:1px solid #e8e8e3; }
 
       const spanStr = m.spanSec ? `${Math.floor(m.spanSec / 60)}m ${m.spanSec % 60}s` : '—';
       document.getElementById('statsGrid').innerHTML = [
-        { l: 'Drag', v: m.drags.length, s: `≥ ${minClimb.toFixed(1)} m` },
-        { l: 'Klatret', v: `${Math.round(m.totalAsc)} m`, s: 'Summert draghøyde' },
-        { l: 'Snitt / Maks drag', v: m.drags.length ? `${m.avgDrag.toFixed(1)} / ${m.maxDrag.toFixed(1)} m` : '—', s: 'Barometer' },
+        { l: 'Stigninger', v: m.drags.length, s: `≥ ${minClimb.toFixed(1)} m` },
+        { l: 'Klatret', v: `${Math.round(m.totalAsc)} m`, s: 'Summert stigningshøyde' },
+        { l: 'Snitt / høyeste stigning', v: m.drags.length ? `${m.avgDrag.toFixed(1)} / ${m.maxDrag.toFixed(1)} m` : '—', s: 'Barometer' },
         { l: 'Tidsrom', v: spanStr, s: m.times[0] ? m.times[0].toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : '' },
         { l: 'Snitt / Maks puls', v: m.avgHr ? `${m.avgHr} / ${m.maxHr}` : '—', s: m.avgHr ? 'bpm' : 'Ingen puls' }
       ].map(c => `
@@ -1254,7 +1254,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
         </div>
       `).join('');
 
-      document.getElementById('dragCountBadge').textContent = `${m.drags.length} drag`;
+      document.getElementById('dragCountBadge').textContent = `${m.drags.length} stigninger`;
       document.getElementById('dragsTableBody').innerHTML = m.drags.length
         ? m.drags.map((d, i) => `
           <tr>
@@ -1265,7 +1265,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
             <td>${d.avgHr ? d.avgHr + ' bpm' : '—'}</td>
           </tr>
         `).join('')
-        : `<tr><td colspan="5" style="color:var(--muted)">Ingen drag funnet med valgt grense.</td></tr>`;
+        : `<tr><td colspan="5" style="color:var(--muted)">Ingen stigninger funnet med valgt grense.</td></tr>`;
 
       document.getElementById('metaTableBody').innerHTML = Object.entries(currentSession.metadata).map(([k, v]) => `
         <tr><td style="color:var(--muted)">${k}</td><td>${v}</td></tr>
@@ -1312,9 +1312,9 @@ td,th { border-bottom:1px solid #e8e8e3; }
 
       document.getElementById('totalStatsGrid').innerHTML = [
         { l: 'Totalt klatret', v: `${Math.round(sumAsc)} m`, s: `Snitt ${avgAscPerSession} m / økt` },
-        { l: 'Totalt antall drag', v: sumDrags, s: `Snitt ${avgDragsPerSession} drag / økt` },
+        { l: 'Totalt antall stigninger', v: sumDrags, s: `Snitt ${avgDragsPerSession} stigninger / økt` },
         { l: 'Antall økter', v: keys.length, s: 'Registrerte .fit-filer' },
-        { l: 'Høyeste enkelt-drag', v: peakDragAll ? `${peakDragAll.toFixed(1)} m` : '—', s: `Grense ≥ ${minClimb.toFixed(1)} m` },
+        { l: 'Høyeste enkeltstigning', v: peakDragAll ? `${peakDragAll.toFixed(1)} m` : '—', s: `Grense ≥ ${minClimb.toFixed(1)} m` },
         { l: 'Total tid i økter', v: `${totalHours} t`, s: `${Math.round(sumSec / 60)} min totalt` },
         { l: 'Snittpuls (økter)', v: overallHr ? `${overallHr} bpm` : '—', s: overallHr ? 'På tvers av økter' : 'Ingen pulsdata' }
       ].map(c => `
@@ -1366,7 +1366,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
 
       hmBox.classList.add('hidden');
       chartBox.classList.remove('hidden');
-      subEl.textContent = 'Klatret høydemeter og antall drag per økt';
+      subEl.textContent = 'Klatrede høydemeter og antall stigninger per økt';
 
       const ctx = document.getElementById('totalChart').getContext('2d');
       if (mode === 'monthly') {
@@ -1388,13 +1388,13 @@ td,th { border-bottom:1px solid #e8e8e3; }
       if (mode === 'sessions_line' || mode === 'sessions_area' || mode === 'drags_total') {
         const isDrags = mode === 'drags_total';
         totalChartInstance = new Chart(ctx, { type: 'line', data: { labels: rows.map(r => r.dateLabel), datasets: [{
-          label: isDrags ? 'Antall drag' : 'Klatret (m)',
+          label: isDrags ? 'Antall stigninger' : 'Klatret (m)',
           data: rows.map(r => isDrags ? r.drags : r.asc),
           borderColor: isDrags ? '#5f7f3b' : '#3f6f93',
           backgroundColor: isDrags ? 'rgba(95,127,59,.15)' : 'rgba(63,111,147,.16)',
           fill: mode === 'sessions_area', tension: .28, pointRadius: 4, borderWidth: 2
         }] }, options: chartOptions() });
-        subEl.textContent = isDrags ? 'Antall registrerte drag per økt' : 'Klatret høydemeter per økt over tid';
+        subEl.textContent = isDrags ? 'Antall registrerte stigninger per økt' : 'Klatret høydemeter per økt over tid';
         return;
       }
       totalChartInstance = new Chart(ctx, {
@@ -1414,7 +1414,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
             },
             {
               type: 'line',
-              label: 'Antall drag',
+              label: 'Antall stigninger',
               data: rows.map(r => r.drags),
               borderColor: '#10b981',
               backgroundColor: '#10b981',
@@ -1553,7 +1553,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
       if (mode === 'drag_duration') {
         const drags = currentSessionMetrics.drags;
         sessionChartInstance = new Chart(ctx, { type: 'bar', data: {
-          labels: drags.map((_, i) => `Drag ${i + 1}`),
+          labels: drags.map((_, i) => `Stigning ${i + 1}`),
           datasets: [{ label: 'Varighet (sekunder)', data: drags.map(d => d.dur), backgroundColor: 'rgba(95,127,59,.35)', borderColor: '#5f7f3b', borderWidth: 1.5, borderRadius: 5 }]
         }, options: chartOptions() });
         return;
@@ -1561,8 +1561,8 @@ td,th { border-bottom:1px solid #e8e8e3; }
       if (mode === 'drag_pulse') {
         const drags = currentSessionMetrics.drags.filter(d => d.avgHr);
         sessionChartInstance = new Chart(ctx, { type: 'scatter', data: {
-          datasets: [{ label: 'Drag (høyde vs snittpuls)', data: drags.map(d => ({ x: +d.height.toFixed(1), y: d.avgHr })), backgroundColor: '#3f6f93', pointRadius: 5 }]
-        }, options: { ...chartOptions(), scales: { x: { title: { display: true, text: 'Draghøyde (m)', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.07)' } }, y: { title: { display: true, text: 'Snittpuls (bpm)', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.07)' } } } } });
+          datasets: [{ label: 'Stigning (høyde vs snittpuls)', data: drags.map(d => ({ x: +d.height.toFixed(1), y: d.avgHr })), backgroundColor: '#3f6f93', pointRadius: 5 }]
+        }, options: { ...chartOptions(), scales: { x: { title: { display: true, text: 'Stigningshøyde (m)', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.07)' } }, y: { title: { display: true, text: 'Snittpuls (bpm)', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.07)' } } } } });
         return;
       }
 
@@ -1571,9 +1571,9 @@ td,th { border-bottom:1px solid #e8e8e3; }
         sessionChartInstance = new Chart(ctx, {
           type: 'bar',
           data: {
-            labels: drags.map((_, i) => `Drag #${i + 1}`),
+            labels: drags.map((_, i) => `Stigning #${i + 1}`),
             datasets: [{
-              label: 'Draghøyde (m)',
+              label: 'Stigningshøyde (m)',
               data: drags.map(d => +d.height.toFixed(1)),
               backgroundColor: 'rgba(16, 185, 129, 0.55)',
               borderColor: '#10b981',
@@ -1622,7 +1622,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
           data: {
             labels: buckets.map(b => b.label),
             datasets: [{
-              label: 'Antall drag',
+              label: 'Antall stigninger',
               data: buckets.map(b => b.count),
               backgroundColor: 'rgba(245, 158, 11, 0.6)',
               borderColor: '#f59e0b',

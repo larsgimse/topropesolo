@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redpoint Klatrelogg – Totaloversikt & Kalender</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #f43f5e;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .total-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .layout-top {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 940px) {
+      .layout-top { grid-template-columns: 1fr; }
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .cal-month-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-transform: capitalize;
+    }
+
+    .cal-nav-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .cal-nav-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .cal-dow {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+      padding-bottom: 4px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--card-2);
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.88rem;
+      cursor: default;
+      position: relative;
+      user-select: none;
+    }
+
+    .cal-day.empty {
+      background: transparent;
+    }
+
+    .cal-day.has-session {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .cal-day.has-session:hover {
+      transform: translateY(-1px);
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .cal-day.selected {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--success);
+      margin-top: 2px;
+    }
+
+    .cal-day.selected .cal-dot {
+      background: #0f172a;
+    }
+
+    .session-list {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .session-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      margin-bottom: 4px;
+      background: var(--card-2);
+    }
+
+    .session-item:hover, .session-item.active {
+      outline: 1px solid var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .stat-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      padding: 9px 12px;
+      background: var(--card-2);
+      border-radius: 10px;
+    }
+
+    .controls-bar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    select, input[type="range"] {
+      accent-color: var(--accent);
+    }
+
+    select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.82rem;
+    }
+
+    input[type="range"] {
+      width: 90px;
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 295px;
+      width: 100%;
+    }
+
+    .heatmap-wrap {
+      padding: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-rows: repeat(7, 25px);
+      grid-auto-flow: column;
+      gap: 4px;
+      width: max-content;
+    }
+
+    .hm-cell {
+      width: 25px;
+      height: 25px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      background: #f0f0ed;
+      border: 1px solid rgba(70, 70, 60, 0.12);
+      color: #555;
+      font-size: 9px;
+      line-height: 1;
+      font-weight: 600;
+      box-sizing: border-box;
+    }
+
+    .hm-cell.hm-month-start { outline: 1px solid #777; outline-offset: 1px; }
+    .hm-l1 { background: rgba(16, 185, 129, 0.28); color: #173c2d; }
+    .hm-l2 { background: rgba(16, 185, 129, 0.52); color: #123b2b; }
+    .hm-l3 { background: rgba(56, 189, 248, 0.72); color: #123448; }
+    .hm-l4 { background: #38bdf8; color: #102f3c; }
+
+    details.menu-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    details.menu-box > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 13px 18px;
+      font-weight: 600;
+      font-size: 0.96rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+      background: var(--card);
+    }
+
+    details.menu-box > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.menu-box > summary:hover {
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    details.menu-box > summary .chev {
+      color: var(--muted);
+      font-size: 0.85rem;
+      transition: transform 0.15s ease;
+    }
+
+    details.menu-box[open] > summary .chev {
+      transform: rotate(90deg);
+    }
+
+    .menu-content {
+      padding: 14px 18px 18px 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .picker-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .picker-card span {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      background: var(--card);
+    }
+
+    .table-scroll {
+      max-height: 290px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+
+    .status-msg {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.84rem;
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+
+
+/* Redesign: same restrained, editorial expression as the reference index */
+:root {
+  --bg:#fff; --card:#fff; --card-2:#fafaf8; --border:#deded9;
+  --text:#111; --muted:#70706b; --accent:#3f6f93; --accent-2:#b65d68;
+  --success:#5f7f3b; --warning:#a7864d;
+}
+body {
+  background:#fff; color:#111; font-family:"Jost","Helvetica Neue",Arial,sans-serif;
+  font-weight:300; padding:34px 0 56px; line-height:1.5;
+}
+.container { max-width:760px; padding:0 28px; }
+header { border-bottom:1px solid #111; padding-bottom:22px; margin-bottom:20px; align-items:flex-end; }
+h1 { font-size:clamp(36px,8vw,54px); font-weight:200; letter-spacing:-.035em; line-height:1; }
+h2 { font-weight:300 !important; letter-spacing:-.02em; }
+.subtitle,.status-msg { color:#777; font-weight:300; }
+.panel,.menu-box,.picker-card {
+  background:#fff; border:1px solid #deded9; border-radius:3px; box-shadow:none;
+}
+.panel { padding:20px; margin-bottom:16px; }
+.menu-box { margin-bottom:12px; }
+details.menu-box > summary { background:#fff; font-weight:400; padding:13px 16px; }
+details.menu-box > summary:hover { background:#fafaf8; }
+.menu-content { border-top:1px solid #deded9; }
+.layout-top { grid-template-columns:220px minmax(0,1fr); gap:14px; margin-bottom:16px; }
+.layout-top > .panel:first-child { padding:12px; }
+.cal-header { margin-bottom:8px; gap:5px; }
+.cal-month-title { font-size:.86rem; }
+.cal-nav-btn { padding:3px 8px; min-width:26px; }
+.cal-grid { gap:3px; }
+.cal-dow { font-size:.62rem; padding-bottom:1px; }
+.cal-day {
+  aspect-ratio:auto; height:27px; min-height:27px; font-size:.72rem;
+  border-radius:2px; border:1px solid transparent; color:#555;
+}
+.cal-day.has-session {
+  background:#f5e3e3; border-color:#d7aaaa; color:#541f1f;
+  font-weight:600;
+}
+.cal-day.has-session:hover { background:#efd0d0; }
+.cal-day.selected {
+  background:#a94444; border-color:#873333; color:#fff;
+  font-weight:700;
+}
+.cal-dot { width:4px; height:4px; margin-top:0; background:#8e3333; }
+.cal-day.selected .cal-dot { background:#fff; }
+.session-list { margin-top:8px; padding-top:7px; max-height:110px; }
+.session-item { padding:4px 6px; font-size:.72rem; margin-bottom:3px; }
+@media (max-width:760px) {
+  .layout-top { grid-template-columns:1fr; }
+  .layout-top > .panel:first-child { max-width:280px; }
+}
+.session-item { background:#fafaf8; border-radius:2px; }
+.session-item:hover,.session-item.active { outline:1px solid #3f6f93; background:#edf3f7; }
+.cal-nav-btn,.btn-secondary,select {
+  background:#fff; color:#111; border:1px solid #bdbdb7; border-radius:2px;
+}
+.cal-nav-btn:hover,.btn-secondary:hover { border-color:#111; }
+.btn { background:#111; color:#fff; border-radius:2px; }
+.btn-secondary { font-weight:400; }
+.badge { background:#e6efd8; color:#425b2b; border-radius:2px; font-weight:400; }
+.stat-card { background:#fafaf8; border:1px solid #e4e4df; border-radius:2px; }
+.stat-label { color:#777; font-weight:400; }
+.stat-value { font-weight:300; letter-spacing:-.03em; }
+.controls-bar { background:#fafaf8; border-radius:2px; color:#555; }
+.chart-wrap { height:300px; }
+.heatmap-wrap { background:#fafaf8; border:1px solid #e4e4df; border-radius:2px; }
+.hm-cell { border-radius:1px; }
+table { color:#222; }
+th { color:#777; background:#fff; font-weight:400; }
+td,th { border-bottom:1px solid #e8e8e3; }
+.picker-card { border-radius:2px; }
+@media (max-width:600px) {
+  body { padding-top:22px; }
+  .container { padding:0 16px; }
+  .panel { padding:15px; }
+  .grid-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .stat-value { font-size:1.2rem; }
+  .controls-bar { gap:10px; }
+  .chart-wrap { height:260px; }
+}
+
+
+    .session-details { min-width: 0; }
+    .session-details > summary {
+      list-style: none; cursor: pointer; display:flex; align-items:center;
+      justify-content:space-between; gap:10px; padding:11px 13px;
+      border:1px solid var(--line); background:var(--panel); color:var(--text);
+      font-size:.88rem; font-weight:650;
+    }
+    .session-details > summary::-webkit-details-marker { display:none; }
+    .session-details[open] > summary { border-bottom:0; }
+    .session-details[open] .chev { transform:rotate(90deg); }
+    .session-detail-panel { border-top:0; }
+    @media (max-width: 760px) { .session-details { grid-column:1 / -1; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Redpoint Klatrelogg</h1>
+        <div class="subtitle">Totaloversikt og kalender for <code>climb/data/YYYY_MM_DD.fit</code></div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span id="scanStatus" class="status-msg">Laster økter...</span>
+        <button class="btn btn-secondary" onclick="document.getElementById('localFitInput').click()">Last lokal .fit</button>
+        <input type="file" id="localFitInput" accept=".fit" style="display:none" />
+      </div>
+    </header>
+
+    <!-- MENY FOR Å VELGE VISUALISERING (BÅDE TOTALT OG PER ØKT) -->
+    <details class="menu-box">
+      <summary>
+        <span>Visualiseringsmeny (total & enkeltøkt)</span>
+        <span class="chev">&#9654;</span>
+      </summary>
+      <div class="menu-content">
+        <div class="picker-grid">
+          <div class="picker-card">
+            <span>Totaloversikt – visning</span>
+            <select id="totalVizSelect" onchange="recalcAll()">
+              <option value="sessions_bar" selected>Klatret & drag per økt (kombinasjon)</option>
+              <option value="sessions_line">Utvikling over tid (linje)</option>
+              <option value="sessions_area">Klatret per økt (areal)</option>
+              <option value="monthly">Månedsvis utvikling</option>
+              <option value="drags_total">Antall drag per økt</option>
+              <option value="heatmap">Aktivitets-heatmap (siste 16 uker)</option>
+              <option value="none">Kun nøkkeltall (skjul graf)</option>
+            </select>
+          </div>
+          <div class="picker-card">
+            <span>Valgt økt – visning</span>
+            <select id="sessionVizSelect" onchange="renderSessionViz()">
+              <option value="profile" selected>Høyde & puls (profil)</option>
+              <option value="drags_bar">Drag-for-drag (høyde per drag)</option>
+              <option value="drags_hist">Drag-fordeling (høydebånd)</option>
+              <option value="heart_rate">Puls – linje</option>
+              <option value="heart_rate_area">Puls – areal</option>
+              <option value="heart_rate_smooth">Puls – glattet kurve</option>
+              <option value="heart_rate_hist">Pulsfordeling</option>
+              <option value="drag_duration">Varighet per drag</option>
+              <option value="drag_pulse">Høyde mot puls</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- TOTALOVERSIKT BASERT PÅ ALL DATA -->
+    <section class="panel">
+      <div class="total-header">
+        <div>
+          <h2 style="margin:0; font-size:1.15rem;">Totaloversikt (alle økter)</h2>
+          <div class="subtitle" id="totalVizSubtitle">Klatret høydemeter og antall drag på tvers av økter</div>
+        </div>
+        <span class="badge" id="totalSessionsBadge">0 økter</span>
+      </div>
+
+      <div class="grid-stats" id="totalStatsGrid"></div>
+
+      <div id="totalChartContainer" class="chart-wrap">
+        <canvas id="totalChart"></canvas>
+      </div>
+
+      <div id="totalHeatmapContainer" class="heatmap-wrap hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:0.78rem; color:var(--muted);">
+          <span>Aktivitet siste 16 uker (høydemeter per dag)</span>
+          <span>Mindre &rarr; Mer</span>
+        </div>
+        <div id="heatmapGrid" class="heatmap-grid"></div>
+      </div>
+
+      <details class="menu-box" style="margin-top:14px; margin-bottom:0;">
+        <summary>
+          <span>Oversikt per økt (alle datoer)</span>
+          <span class="chev">&#9654;</span>
+        </summary>
+        <div class="menu-content">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Dato</th>
+                  <th>Fil</th>
+                  <th>Drag</th>
+                  <th>Klatret</th>
+                  <th>Maks drag</th>
+                  <th>Snittpuls</th>
+                </tr>
+              </thead>
+              <tbody id="allSessionsTableBody">
+                <tr><td colspan="6" style="color:var(--muted)">Ingen økter lastet ennå.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+
+    <!-- KALENDER + VALGT ØKT -->
+    <div class="layout-top">
+      <div class="panel" style="margin-bottom:0;">
+        <div class="cal-header">
+          <button class="cal-nav-btn" id="prevMonthBtn">&lsaquo;</button>
+          <div class="cal-month-title" id="calMonthTitle">Måned</div>
+          <button class="cal-nav-btn" id="nextMonthBtn">&rsaquo;</button>
+        </div>
+
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="session-list" id="sessionList"></div>
+      </div>
+
+      <details class="session-details" id="sessionDetails">
+        <summary>
+          <span>Enkelt økt – åpne visualisering</span>
+          <span class="chev">&#9654;</span>
+        </summary>
+        <div class="panel session-detail-panel" style="margin-bottom:0;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <h2 id="selectedSessionTitle" style="margin:0; font-size:1.15rem;">Velg en økt i kalenderen</h2>
+            <div class="subtitle" id="selectedSessionMeta">Klikk på en markert dato for å vise visualisering og nøkkeltall</div>
+          </div>
+          <span class="badge" id="fileBadge">Ingen fil</span>
+        </div>
+
+        <div class="controls-bar">
+          <label>
+            Visning:
+            <select id="sessionVizQuickSelect" onchange="syncSessionVizFromQuick(this.value)">
+              <option value="profile" selected>Høyde & puls</option>
+              <option value="drags_bar">Drag-for-drag</option>
+              <option value="drags_hist">Drag-fordeling</option>
+              <option value="heart_rate">Puls – linje</option>
+              <option value="heart_rate_area">Puls – areal</option>
+              <option value="heart_rate_smooth">Puls – glattet kurve</option>
+              <option value="heart_rate_hist">Pulsfordeling</option>
+              <option value="drag_duration">Varighet per drag</option>
+              <option value="drag_pulse">Høyde mot puls</option>
+            </select>
+          </label>
+          <label>
+            Min. drag: <strong id="minClimbVal">4.0 m</strong>
+            <input type="range" id="minClimbRange" min="1.5" max="10" step="0.5" value="4.0" oninput="recalcAll()" />
+          </label>
+          <label>
+            Utjevning: <strong id="smoothWinVal">3 pkt</strong>
+            <input type="range" id="smoothWinRange" min="1" max="9" step="2" value="3" oninput="recalcAll()" />
+          </label>
+          <label><input type="checkbox" id="relativeAltToggle" checked onchange="renderSessionViz()" /> Relativ høyde</label>
+          <label><input type="checkbox" id="smoothToggle" checked onchange="renderSessionViz()" /> Glatt kurve</label>
+        </div>
+
+        <div class="grid-stats" id="statsGrid"></div>
+
+        <div class="chart-wrap">
+          <canvas id="sessionChart"></canvas>
+        </div>
+        </div>
+      </details>
+    </div>
+
+
+    <!-- LUKKEDE MENYER FOR DETALJDATA -->
+    <details class="menu-box">
+      <summary>
+        <span>Registrerte klatredrag <span class="badge" id="dragCountBadge" style="margin-left:8px;">0 drag</span></span>
+        <span class="chev">&#9654;</span>
+      </summary>
+      <div class="menu-content">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Start</th>
+                <th>Varighet</th>
+                <th>Høyde</th>
+                <th>Snittpuls</th>
+              </tr>
+            </thead>
+            <tbody id="dragsTableBody">
+              <tr><td colspan="5" style="color:var(--muted)">Ingen økt valgt.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="menu-box">
+      <summary>
+        <span>Fil- og øktmetadata</span>
+        <span class="chev">&#9654;</span>
+      </summary>
+      <div class="menu-content">
+        <div style="display:flex; justify-content:flex-end; margin-bottom:6px;">
+          <button class="btn btn-secondary" style="padding:5px 11px; font-size:0.78rem;" onclick="downloadCSV()">Eksporter CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Felt</th>
+                <th>Verdi</th>
+              </tr>
+            </thead>
+            <tbody id="metaTableBody">
+              <tr><td colspan="2" style="color:var(--muted)">Ingen økt valgt.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="menu-box">
+      <summary>
+        <span>Målepunkter (rådata)</span>
+        <span class="chev">&#9654;</span>
+      </summary>
+      <div class="menu-content">
+        <div class="table-scroll">
+          <table>
+            <thead id="rawTableHead"></thead>
+            <tbody id="rawTableBody">
+              <tr><td style="color:var(--muted)">Ingen økt valgt.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    const DATA_DIR = 'data';
+    const availableDates = new Set();
+    const checkedMonths = new Set();
+    const sessionsCache = new Map();
+    let currentCalDate = new Date();
+    let selectedDateKey = null;
+    let currentSession = null;
+    let currentSessionMetrics = null;
+    let sessionChartInstance = null;
+    let totalChartInstance = null;
+
+    document.getElementById('prevMonthBtn').addEventListener('click', async () => {
+      currentCalDate = new Date(currentCalDate.getFullYear(), currentCalDate.getMonth() - 1, 1);
+      await ensureMonthScanned(currentCalDate.getFullYear(), currentCalDate.getMonth());
+      renderCalendar();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', async () => {
+      currentCalDate = new Date(currentCalDate.getFullYear(), currentCalDate.getMonth() + 1, 1);
+      await ensureMonthScanned(currentCalDate.getFullYear(), currentCalDate.getMonth());
+      renderCalendar();
+    });
+
+    document.getElementById('localFitInput').addEventListener('change', async (e) => {
+      if (!e.target.files.length) return;
+      const file = e.target.files[0];
+      const buf = await file.arrayBuffer();
+      const key = file.name.replace(/\.fit$/i, '');
+      const parsed = parseFitBinary(buf, file.name);
+      sessionsCache.set(key, parsed);
+      availableDates.add(key);
+      selectedDateKey = key;
+      currentSession = parsed;
+      updateSelectedHeader(key, parsed);
+      renderCalendar();
+      recalcAll();
+      requestAnimationFrame(() => {
+        document.getElementById('selectedSessionTitle')?.closest('.panel')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    function syncSessionVizFromQuick(val) {
+      document.getElementById('sessionVizSelect').value = val;
+      renderSessionViz();
+    }
+
+    init();
+
+    async function init() {
+      const statusEl = document.getElementById('scanStatus');
+      try {
+        const res = await fetch(`${DATA_DIR}/manifest.json`, { cache: 'no-store' });
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            list.forEach(item => {
+              const m = String(item).match(/(\d{4}_\d{2}_\d{2})/);
+              if (m) availableDates.add(m[1]);
+            });
+          }
+        }
+      } catch (_) {}
+
+      const now = new Date();
+      await ensureMonthScanned(now.getFullYear(), now.getMonth());
+      const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      await ensureMonthScanned(prev.getFullYear(), prev.getMonth());
+
+      const sorted = Array.from(availableDates).sort();
+      if (sorted.length) {
+        await Promise.all(sorted.map(k => getOrLoadSession(k)));
+        const latest = sorted[sorted.length - 1];
+        const [y, m] = latest.split('_').map(Number);
+        currentCalDate = new Date(y, m - 1, 1);
+        await ensureMonthScanned(y, m - 1);
+        await selectDate(latest);
+        statusEl.textContent = `${sorted.length} økt(er) lastet`;
+      } else {
+        renderCalendar();
+        recalcAll();
+        statusEl.textContent = 'Ingen .fit-filer i climb/data/';
+      }
+    }
+
+    async function ensureMonthScanned(year, monthIndex) {
+      const ym = `${year}_${String(monthIndex + 1).padStart(2, '0')}`;
+      if (checkedMonths.has(ym)) return;
+      checkedMonths.add(ym);
+
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const checks = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${ym}_${String(d).padStart(2, '0')}`;
+        if (availableDates.has(key)) continue;
+        checks.push(
+          fetch(`${DATA_DIR}/${key}.fit`, { method: 'HEAD' })
+            .then(r => { if (r.ok) availableDates.add(key); })
+            .catch(() => {})
+        );
+      }
+      await Promise.all(checks);
+    }
+
+    async function getOrLoadSession(dateKey) {
+      if (sessionsCache.has(dateKey)) return sessionsCache.get(dateKey);
+      const path = `${DATA_DIR}/${dateKey}.fit`;
+      const res = await fetch(path);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+      const parsed = parseFitBinary(buf, `${dateKey}.fit`);
+      sessionsCache.set(dateKey, parsed);
+      return parsed;
+    }
+
+    function renderCalendar() {
+      const year = currentCalDate.getFullYear();
+      const month = currentCalDate.getMonth();
+      document.getElementById('calMonthTitle').textContent =
+        currentCalDate.toLocaleDateString('nb-NO', { month: 'long', year: 'numeric' });
+
+      const grid = document.getElementById('calGrid');
+      const dows = ['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < startOffset; i++) html += `<div class="cal-day empty"></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${year}_${String(month + 1).padStart(2, '0')}_${String(d).padStart(2, '0')}`;
+        const hasSession = availableDates.has(key);
+        const isSelected = selectedDateKey === key;
+        const classes = ['cal-day'];
+        if (hasSession) classes.push('has-session');
+        if (isSelected) classes.push('selected');
+
+        html += `
+          <div class="${classes.join(' ')}" ${hasSession ? `onclick="selectDate('${key}')"` : ''}>
+            <span>${d}</span>
+            ${hasSession ? '<span class="cal-dot"></span>' : ''}
+          </div>
+        `;
+      }
+
+      grid.innerHTML = html;
+      renderSessionList();
+    }
+
+    function renderSessionList() {
+      const listEl = document.getElementById('sessionList');
+      const sorted = Array.from(availableDates).sort().reverse();
+      if (!sorted.length) {
+        listEl.innerHTML = `<div class="status-msg">Legg filer i <code>climb/data/YYYY_MM_DD.fit</code></div>`;
+        return;
+      }
+
+      listEl.innerHTML = `<div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px; font-weight:600;">ALLE ØKTER (${sorted.length})</div>` +
+        sorted.map(key => {
+          const formatted = key.replace(/_/g, '-');
+          const active = selectedDateKey === key ? 'active' : '';
+          return `
+            <div class="session-item ${active}" onclick="selectDate('${key}')">
+              <span>${formatted}</span>
+              <span style="color:var(--accent); font-size:0.78rem;">${key}.fit</span>
+            </div>
+          `;
+        }).join('');
+    }
+
+    async function selectDate(dateKey) {
+      const sessionDetails = document.getElementById('sessionDetails');
+      if (sessionDetails) sessionDetails.open = true;
+      selectedDateKey = dateKey;
+      const [y, m] = dateKey.split('_').map(Number);
+      currentCalDate = new Date(y, m - 1, 1);
+      await ensureMonthScanned(y, m - 1);
+      renderCalendar();
+
+      try {
+        const parsed = await getOrLoadSession(dateKey);
+        currentSession = parsed;
+        updateSelectedHeader(dateKey, parsed);
+        recalcAll();
+        // Bring the selected session and its visualization into view.
+        requestAnimationFrame(() => {
+          const vizPanel = document.getElementById('sessionDetails');
+          vizPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      } catch (err) {
+        document.getElementById('selectedSessionTitle').textContent = `Feil ved lasting av ${dateKey}.fit`;
+        document.getElementById('selectedSessionMeta').textContent = err.message;
+      }
+    }
+
+    function updateSelectedHeader(labelKey, parsed) {
+      document.getElementById('selectedSessionTitle').textContent = `Økt: ${labelKey.replace(/_/g, '-')}`;
+      document.getElementById('selectedSessionMeta').textContent = `Fil: climb/data/${parsed.fileName} • ${parsed.records.length} målepunkter`;
+      document.getElementById('fileBadge').textContent = parsed.fileName;
+    }
+
+    function parseFitBinary(buffer, fileName) {
+      const view = new DataView(buffer);
+      const headerSize = view.getUint8(0);
+      const sig = String.fromCharCode(view.getUint8(8), view.getUint8(9), view.getUint8(10), view.getUint8(11));
+      if (sig !== '.FIT') throw new Error('Ugyldig .FIT-fil');
+
+      const dataSize = view.getUint32(4, true);
+      const endOffset = Math.min(buffer.byteLength, headerSize + dataSize);
+      let offset = headerSize;
+
+      const localDefs = {};
+      const records = [];
+      const metadata = { Filnavn: `climb/data/${fileName}` };
+      let lastTimestamp = null;
+
+      const MSG_NAMES = {
+        0: 'file_id', 18: 'session', 19: 'lap', 20: 'record',
+        21: 'event', 23: 'device_info', 34: 'activity'
+      };
+
+      const FIELD_MAPS = {
+        0: { 0: 'type', 1: 'manufacturer', 2: 'product', 3: 'serial_number', 4: 'time_created' },
+        18: {
+          2: 'start_time', 5: 'sport', 6: 'sub_sport',
+          7: 'total_elapsed_time', 8: 'total_timer_time', 9: 'total_distance',
+          11: 'total_calories', 16: 'avg_heart_rate', 17: 'max_heart_rate',
+          22: 'total_ascent', 23: 'total_descent', 253: 'timestamp'
+        },
+        20: {
+          0: 'position_lat', 1: 'position_long', 2: 'altitude', 3: 'heart_rate',
+          4: 'cadence', 5: 'distance', 6: 'speed', 13: 'temperature',
+          73: 'enhanced_speed', 78: 'enhanced_altitude', 253: 'timestamp'
+        }
+      };
+
+      function readBaseValue(baseType, pos, littleEndian) {
+        const t = baseType & 0x1f;
+        switch (t) {
+          case 0: case 2: case 10: return view.getUint8(pos);
+          case 1: return view.getInt8(pos);
+          case 3: return view.getInt16(pos, littleEndian);
+          case 4: case 11: return view.getUint16(pos, littleEndian);
+          case 5: return view.getInt32(pos, littleEndian);
+          case 6: case 12: return view.getUint32(pos, littleEndian);
+          case 7: return null;
+          case 8: return view.getFloat32(pos, littleEndian);
+          case 9: return view.getFloat64(pos, littleEndian);
+          default: return null;
+        }
+      }
+
+      function isInvalid(baseType, val) {
+        const t = baseType & 0x1f;
+        if (t === 0 || t === 2) return val === 0xff;
+        if (t === 1) return val === 0x7f;
+        if (t === 3) return val === 0x7fff;
+        if (t === 4) return val === 0xffff;
+        if (t === 5) return val === 0x7fffffff;
+        if (t === 6) return val === 0xffffffff;
+        return false;
+      }
+
+      const FIT_EPOCH_MS = Date.UTC(1989, 11, 31, 0, 0, 0);
+
+      while (offset < endOffset) {
+        const header = view.getUint8(offset++);
+        if ((header & 0x80) === 0x80) {
+          const localMsgType = (header >> 5) & 0x03;
+          const timeOffset = header & 0x1f;
+          if (lastTimestamp !== null) {
+            let ts = (lastTimestamp & ~0x1f) + timeOffset;
+            if (timeOffset < (lastTimestamp & 0x1f)) ts += 32;
+            lastTimestamp = ts;
+          }
+          const def = localDefs[localMsgType];
+          if (!def) break;
+          const obj = decodeData(def, lastTimestamp);
+          if (def.globalMsg === 20) records.push(obj);
+          else collectMeta(def.globalMsg, obj);
+        } else {
+          const isDef = (header & 0x40) === 0x40;
+          const hasDev = (header & 0x20) === 0x20;
+          const localMsgType = header & 0x0f;
+
+          if (isDef) {
+            offset++;
+            const arch = view.getUint8(offset++);
+            const le = arch === 0;
+            const globalMsg = le ? view.getUint16(offset, true) : view.getUint16(offset, false);
+            offset += 2;
+            const numFields = view.getUint8(offset++);
+            const fields = [];
+            for (let i = 0; i < numFields; i++) {
+              fields.push({ num: view.getUint8(offset++), size: view.getUint8(offset++), baseType: view.getUint8(offset++) });
+            }
+            const devFields = [];
+            if (hasDev) {
+              const numDev = view.getUint8(offset++);
+              for (let i = 0; i < numDev; i++) {
+                devFields.push({ num: view.getUint8(offset++), size: view.getUint8(offset++), devIndex: view.getUint8(offset++) });
+              }
+            }
+            localDefs[localMsgType] = { le, globalMsg, fields, devFields };
+          } else {
+            const def = localDefs[localMsgType];
+            if (!def) break;
+            const obj = decodeData(def, null);
+            if (obj.rawTimestamp) lastTimestamp = obj.rawTimestamp;
+            if (def.globalMsg === 20) records.push(obj);
+            else collectMeta(def.globalMsg, obj);
+          }
+        }
+      }
+
+      function decodeData(def, compressedTs) {
+        const obj = {};
+        if (compressedTs) {
+          obj.rawTimestamp = compressedTs;
+          obj.timestamp = new Date(FIT_EPOCH_MS + compressedTs * 1000);
+        }
+        const names = FIELD_MAPS[def.globalMsg] || {};
+        for (const f of def.fields) {
+          const fname = names[f.num] || `field_${f.num}`;
+          if ((f.baseType & 0x1f) === 7) {
+            let s = '';
+            for (let i = 0; i < f.size; i++) {
+              const c = view.getUint8(offset + i);
+              if (c === 0) break;
+              s += String.fromCharCode(c);
+            }
+            if (s) obj[fname] = s;
+          } else {
+            const val = readBaseValue(f.baseType, offset, def.le);
+            if (val !== null && !isInvalid(f.baseType, val)) {
+              if (fname === 'timestamp' || fname === 'start_time' || fname === 'time_created') {
+                obj.rawTimestamp = val;
+                obj[fname] = new Date(FIT_EPOCH_MS + val * 1000);
+              } else if (fname === 'altitude' || fname === 'enhanced_altitude') {
+                obj.altitude = val / 5.0 - 500.0;
+              } else if (fname === 'speed' || fname === 'enhanced_speed') {
+                obj.speed = val / 1000.0;
+              } else if (fname === 'distance') {
+                obj.distance = val / 100.0;
+              } else if (fname === 'total_elapsed_time' || fname === 'total_timer_time') {
+                obj[fname] = +(val / 1000.0).toFixed(1);
+              } else if (fname === 'position_lat' || fname === 'position_long') {
+                obj[fname] = +(val * (180 / Math.pow(2, 31))).toFixed(6);
+              } else {
+                obj[fname] = val;
+              }
+            }
+          }
+          offset += f.size;
+        }
+        for (const df of def.devFields) offset += df.size;
+        return obj;
+      }
+
+      function collectMeta(globalMsg, obj) {
+        const prefix = MSG_NAMES[globalMsg] || `msg_${globalMsg}`;
+        for (const [k, v] of Object.entries(obj)) {
+          if (k === 'rawTimestamp') continue;
+          metadata[`${prefix}.${k}`] = v instanceof Date ? v.toLocaleString('nb-NO') : v;
+        }
+      }
+
+      return { fileName, metadata, records };
+    }
+
+    function movingAverage(arr, win) {
+      if (win <= 1) return arr.slice();
+      const half = Math.floor(win / 2);
+      return arr.map((_, idx) => {
+        let sum = 0, cnt = 0;
+        for (let j = idx - half; j <= idx + half; j++) {
+          if (j >= 0 && j < arr.length && typeof arr[j] === 'number') {
+            sum += arr[j];
+            cnt++;
+          }
+        }
+        return cnt ? sum / cnt : null;
+      });
+    }
+
+    function detectDrags(recs, smoothAlts, baseAlt, minClimb) {
+      const drags = [];
+      let inClimb = false, startIdx = 0, trough = baseAlt, peak = baseAlt;
+
+      for (let i = 0; i < smoothAlts.length; i++) {
+        const alt = smoothAlts[i];
+        if (typeof alt !== 'number') continue;
+        if (!inClimb) {
+          if (alt < trough || i === 0) trough = alt;
+          if (alt - trough >= minClimb * 0.65) {
+            inClimb = true;
+            startIdx = Math.max(0, i - 1);
+            peak = alt;
+          }
+        } else {
+          if (alt > peak) peak = alt;
+          if (peak - alt >= Math.max(2.0, minClimb * 0.5) || i === smoothAlts.length - 1) {
+            const h = peak - trough;
+            if (h >= minClimb) {
+              const slice = recs.slice(startIdx, i + 1);
+              const hrs = slice.map(r => r.heart_rate).filter(v => typeof v === 'number' && v > 0);
+              const t0 = recs[startIdx].timestamp, t1 = recs[i].timestamp;
+              drags.push({
+                start: t0 ? t0.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : `#${startIdx}`,
+                dur: (t0 && t1) ? Math.max(1, Math.round((t1 - t0) / 1000)) : slice.length,
+                height: h,
+                avgHr: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : null
+              });
+            }
+            inClimb = false;
+            trough = alt;
+            peak = alt;
+          }
+        }
+      }
+      return drags;
+    }
+
+    function computeSessionMetrics(session, minClimb, smoothWin) {
+      const recs = session.records || [];
+      const rawAlts = recs.map(r => (typeof r.altitude === 'number' ? r.altitude : null));
+      const smoothAlts = movingAverage(rawAlts, smoothWin);
+      const validAlts = smoothAlts.filter(v => typeof v === 'number');
+      const minAlt = validAlts.length ? Math.min(...validAlts) : 0;
+
+      const drags = detectDrags(recs, smoothAlts, minAlt, minClimb);
+      const totalAsc = drags.reduce((a, b) => a + b.height, 0);
+      const maxDrag = drags.length ? Math.max(...drags.map(d => d.height)) : 0;
+      const avgDrag = drags.length ? totalAsc / drags.length : 0;
+      const hrs = recs.map(r => r.heart_rate).filter(v => typeof v === 'number' && v > 0);
+      const avgHr = hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : null;
+      const maxHr = hrs.length ? Math.max(...hrs) : null;
+      const times = recs.map(r => r.timestamp).filter(t => t instanceof Date);
+      const spanSec = times.length >= 2 ? Math.max(0, Math.round((times[times.length - 1] - times[0]) / 1000)) : 0;
+
+      return { drags, totalAsc, maxDrag, avgDrag, avgHr, maxHr, spanSec, smoothAlts, times };
+    }
+
+    function recalcAll() {
+      const minClimb = parseFloat(document.getElementById('minClimbRange').value);
+      const smoothWin = parseInt(document.getElementById('smoothWinRange').value, 10);
+      document.getElementById('minClimbVal').textContent = `${minClimb.toFixed(1)} m`;
+      document.getElementById('smoothWinVal').textContent = `${smoothWin} pkt`;
+
+      renderTotalOverview(minClimb, smoothWin);
+
+      if (!currentSession) return;
+      const m = computeSessionMetrics(currentSession, minClimb, smoothWin);
+      currentSessionMetrics = m;
+
+      const spanStr = m.spanSec ? `${Math.floor(m.spanSec / 60)}m ${m.spanSec % 60}s` : '—';
+      document.getElementById('statsGrid').innerHTML = [
+        { l: 'Drag', v: m.drags.length, s: `≥ ${minClimb.toFixed(1)} m` },
+        { l: 'Klatret', v: `${Math.round(m.totalAsc)} m`, s: 'Summert draghøyde' },
+        { l: 'Snitt / Maks drag', v: m.drags.length ? `${m.avgDrag.toFixed(1)} / ${m.maxDrag.toFixed(1)} m` : '—', s: 'Barometer' },
+        { l: 'Tidsrom', v: spanStr, s: m.times[0] ? m.times[0].toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : '' },
+        { l: 'Snitt / Maks puls', v: m.avgHr ? `${m.avgHr} / ${m.maxHr}` : '—', s: m.avgHr ? 'bpm' : 'Ingen puls' }
+      ].map(c => `
+        <div class="stat-card">
+          <div class="stat-label">${c.l}</div>
+          <div class="stat-value">${c.v}</div>
+          <div class="stat-sub">${c.s}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('dragCountBadge').textContent = `${m.drags.length} drag`;
+      document.getElementById('dragsTableBody').innerHTML = m.drags.length
+        ? m.drags.map((d, i) => `
+          <tr>
+            <td><strong>#${i + 1}</strong></td>
+            <td>${d.start}</td>
+            <td>${d.dur} s</td>
+            <td><strong>${d.height.toFixed(1)} m</strong></td>
+            <td>${d.avgHr ? d.avgHr + ' bpm' : '—'}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="5" style="color:var(--muted)">Ingen drag funnet med valgt grense.</td></tr>`;
+
+      document.getElementById('metaTableBody').innerHTML = Object.entries(currentSession.metadata).map(([k, v]) => `
+        <tr><td style="color:var(--muted)">${k}</td><td>${v}</td></tr>
+      `).join('');
+
+      renderRawTable(currentSession.records);
+      renderSessionViz();
+    }
+
+    function renderTotalOverview(minClimb, smoothWin) {
+      const keys = Array.from(sessionsCache.keys()).sort();
+      document.getElementById('totalSessionsBadge').textContent = `${keys.length} økt${keys.length === 1 ? '' : 'er'}`;
+
+      let sumDrags = 0, sumAsc = 0, sumSec = 0, peakDragAll = 0;
+      const hrList = [];
+      const rows = [];
+      const ascByDate = new Map();
+
+      for (const k of keys) {
+        const sess = sessionsCache.get(k);
+        const m = computeSessionMetrics(sess, minClimb, smoothWin);
+        sumDrags += m.drags.length;
+        sumAsc += m.totalAsc;
+        sumSec += m.spanSec;
+        if (m.maxDrag > peakDragAll) peakDragAll = m.maxDrag;
+        if (m.avgHr) hrList.push(m.avgHr);
+        ascByDate.set(k, (ascByDate.get(k) || 0) + Math.round(m.totalAsc));
+
+        rows.push({
+          key: k,
+          dateLabel: k.replace(/_/g, '-'),
+          fileName: sess.fileName,
+          drags: m.drags.length,
+          asc: Math.round(m.totalAsc),
+          maxDrag: m.maxDrag,
+          avgHr: m.avgHr
+        });
+      }
+
+      const avgAscPerSession = keys.length ? Math.round(sumAsc / keys.length) : 0;
+      const avgDragsPerSession = keys.length ? (sumDrags / keys.length).toFixed(1) : '0.0';
+      const totalHours = (sumSec / 3600).toFixed(1);
+      const overallHr = hrList.length ? Math.round(hrList.reduce((a, b) => a + b, 0) / hrList.length) : null;
+
+      document.getElementById('totalStatsGrid').innerHTML = [
+        { l: 'Totalt klatret', v: `${Math.round(sumAsc)} m`, s: `Snitt ${avgAscPerSession} m / økt` },
+        { l: 'Totalt antall drag', v: sumDrags, s: `Snitt ${avgDragsPerSession} drag / økt` },
+        { l: 'Antall økter', v: keys.length, s: 'Registrerte .fit-filer' },
+        { l: 'Høyeste enkelt-drag', v: peakDragAll ? `${peakDragAll.toFixed(1)} m` : '—', s: `Grense ≥ ${minClimb.toFixed(1)} m` },
+        { l: 'Total tid i økter', v: `${totalHours} t`, s: `${Math.round(sumSec / 60)} min totalt` },
+        { l: 'Snittpuls (økter)', v: overallHr ? `${overallHr} bpm` : '—', s: overallHr ? 'På tvers av økter' : 'Ingen pulsdata' }
+      ].map(c => `
+        <div class="stat-card">
+          <div class="stat-label">${c.l}</div>
+          <div class="stat-value">${c.v}</div>
+          <div class="stat-sub">${c.s}</div>
+        </div>
+      `).join('');
+
+      const tbody = document.getElementById('allSessionsTableBody');
+      tbody.innerHTML = rows.length
+        ? rows.slice().reverse().map(r => `
+          <tr style="cursor:pointer;" onclick="selectDate('${r.key}')">
+            <td><strong>${r.dateLabel}</strong></td>
+            <td style="color:var(--muted)">${r.fileName}</td>
+            <td>${r.drags}</td>
+            <td><strong>${r.asc} m</strong></td>
+            <td>${r.maxDrag ? r.maxDrag.toFixed(1) + ' m' : '—'}</td>
+            <td>${r.avgHr ? r.avgHr + ' bpm' : '—'}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" style="color:var(--muted)">Ingen økter funnet.</td></tr>`;
+
+      const mode = document.getElementById('totalVizSelect').value;
+      const chartBox = document.getElementById('totalChartContainer');
+      const hmBox = document.getElementById('totalHeatmapContainer');
+      const subEl = document.getElementById('totalVizSubtitle');
+
+      if (totalChartInstance) {
+        totalChartInstance.destroy();
+        totalChartInstance = null;
+      }
+
+      if (mode === 'none') {
+        chartBox.classList.add('hidden');
+        hmBox.classList.add('hidden');
+        subEl.textContent = 'Graf skjult (valgt i visualiseringsmeny)';
+        return;
+      }
+
+      if (mode === 'heatmap') {
+        chartBox.classList.add('hidden');
+        hmBox.classList.remove('hidden');
+        subEl.textContent = 'Aktivitets-heatmap over siste 16 uker';
+        renderHeatmap(ascByDate);
+        return;
+      }
+
+      hmBox.classList.add('hidden');
+      chartBox.classList.remove('hidden');
+      subEl.textContent = 'Klatret høydemeter og antall drag per økt';
+
+      const ctx = document.getElementById('totalChart').getContext('2d');
+      if (mode === 'monthly') {
+        const months = new Map();
+        rows.forEach(r => {
+          const key = r.key.slice(0, 7);
+          const item = months.get(key) || { asc: 0, drags: 0, sessions: 0 };
+          item.asc += r.asc; item.drags += r.drags; item.sessions += 1;
+          months.set(key, item);
+        });
+        const labels = Array.from(months.keys());
+        totalChartInstance = new Chart(ctx, { type: 'bar', data: { labels, datasets: [
+          { label: 'Klatret (m)', data: labels.map(k => months.get(k).asc), backgroundColor: 'rgba(95,127,59,.28)', borderColor: '#5f7f3b', borderWidth: 1.5, borderRadius: 5 },
+          { label: 'Antall økter', data: labels.map(k => months.get(k).sessions), type: 'line', borderColor: '#3f6f93', backgroundColor: '#3f6f93', yAxisID: 'y1', tension: .25 }
+        ] }, options: chartOptions('y1') });
+        subEl.textContent = 'Samlet klatrehøyde og antall økter per måned';
+        return;
+      }
+      if (mode === 'sessions_line' || mode === 'sessions_area' || mode === 'drags_total') {
+        const isDrags = mode === 'drags_total';
+        totalChartInstance = new Chart(ctx, { type: 'line', data: { labels: rows.map(r => r.dateLabel), datasets: [{
+          label: isDrags ? 'Antall drag' : 'Klatret (m)',
+          data: rows.map(r => isDrags ? r.drags : r.asc),
+          borderColor: isDrags ? '#5f7f3b' : '#3f6f93',
+          backgroundColor: isDrags ? 'rgba(95,127,59,.15)' : 'rgba(63,111,147,.16)',
+          fill: mode === 'sessions_area', tension: .28, pointRadius: 4, borderWidth: 2
+        }] }, options: chartOptions() });
+        subEl.textContent = isDrags ? 'Antall registrerte drag per økt' : 'Klatret høydemeter per økt over tid';
+        return;
+      }
+      totalChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: rows.map(r => r.dateLabel),
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Klatret (m)',
+              data: rows.map(r => r.asc),
+              backgroundColor: 'rgba(56, 189, 248, 0.55)',
+              borderColor: '#38bdf8',
+              borderWidth: 1.5,
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: 'Antall drag',
+              data: rows.map(r => r.drags),
+              borderColor: '#10b981',
+              backgroundColor: '#10b981',
+              tension: 0.25,
+              pointRadius: 4,
+              borderWidth: 2.2,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#303030' }, onClick: () => {} } },
+          scales: {
+            x: { ticks: { color: '#666' }, grid: { color: 'rgba(0,0,0,.07)' } },
+            y: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              ticks: { color: '#38bdf8' },
+              grid: { color: 'rgba(0,0,0,.07)' }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              ticks: { color: '#10b981', stepSize: 1 },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    function chartOptions(rightAxis = null) {
+      return {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { color: '#303030', usePointStyle: true }, onClick: () => {} } },
+        scales: {
+          x: { ticks: { color: '#777', maxTicksLimit: 12 }, grid: { color: 'rgba(0,0,0,.06)' } },
+          y: { beginAtZero: true, ticks: { color: '#555' }, grid: { color: 'rgba(0,0,0,.07)' } },
+          ...(rightAxis ? { y1: { beginAtZero: true, position: 'right', ticks: { color: '#777' }, grid: { drawOnChartArea: false } } } : {})
+        }
+      };
+    }
+
+    function renderHeatmap(ascByDate) {
+      const grid = document.getElementById('heatmapGrid');
+      const end = new Date();
+      end.setHours(0, 0, 0, 0);
+      const start = new Date(end);
+      start.setDate(end.getDate() - 16 * 7 + 1);
+
+      let html = '';
+      for (let cur = new Date(start); cur <= end; cur.setDate(cur.getDate() + 1)) {
+        const key = `${cur.getFullYear()}_${String(cur.getMonth() + 1).padStart(2, '0')}_${String(cur.getDate()).padStart(2, '0')}`;
+        const val = ascByDate.get(key) || 0;
+        let cls = 'hm-cell';
+        if (cur.getDate() === 1) cls += ' hm-month-start';
+        if (val >= 220) cls += ' hm-l4';
+        else if (val >= 120) cls += ' hm-l3';
+        else if (val >= 50) cls += ' hm-l2';
+        else if (val > 0) cls += ' hm-l1';
+        const dateLabel = cur.getDate() === 1
+          ? `${cur.getDate()} ${cur.toLocaleDateString('nb-NO', { month: 'short' }).replace('.', '')}`
+          : String(cur.getDate());
+        const title = `${key.replace(/_/g, '-')}: ${val} høydemeter`;
+        html += `<div class="${cls}" title="${title}" aria-label="${key.replace(/_/g, '-')}: ${val} høydemeter">${dateLabel}</div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderSessionViz() {
+      if (!currentSession || !currentSessionMetrics) return;
+      const mode = document.getElementById('sessionVizSelect').value;
+      document.getElementById('sessionVizQuickSelect').value = mode;
+
+      const ctx = document.getElementById('sessionChart').getContext('2d');
+      if (sessionChartInstance) {
+        sessionChartInstance.destroy();
+        sessionChartInstance = null;
+      }
+
+      if (['heart_rate', 'heart_rate_area', 'heart_rate_smooth', 'heart_rate_hist'].includes(mode)) {
+        const recs = currentSession.records || [];
+        const points = recs.filter(r => typeof r.heart_rate === 'number' && r.heart_rate > 0);
+        if (!points.length) {
+          sessionChartInstance = new Chart(ctx, { type: 'line', data: { labels: [], datasets: [] }, options: chartOptions() });
+          return;
+        }
+        const pulseValues = points.map(r => r.heart_rate);
+        const labels = points.map(r => r.timestamp instanceof Date
+          ? r.timestamp.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })
+          : '');
+        if (mode === 'heart_rate_hist') {
+          const min = Math.floor(Math.min(...pulseValues) / 10) * 10;
+          const max = Math.ceil(Math.max(...pulseValues) / 10) * 10;
+          const bins = [];
+          for (let b = min; b <= max; b += 10) bins.push({ label: `${b}–${b + 9}`, count: 0 });
+          pulseValues.forEach(v => {
+            const idx = Math.min(bins.length - 1, Math.floor((v - min) / 10));
+            if (idx >= 0) bins[idx].count++;
+          });
+          sessionChartInstance = new Chart(ctx, { type: 'bar', data: {
+            labels: bins.map(b => b.label),
+            datasets: [{ label: 'Målinger', data: bins.map(b => b.count), backgroundColor: 'rgba(182,93,104,.48)', borderColor: '#a94f5b', borderWidth: 1.5 }]
+          }, options: { ...chartOptions(), scales: {
+            x: { title: { display: true, text: 'Puls (bpm)', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.06)' } },
+            y: { beginAtZero: true, title: { display: true, text: 'Antall målinger', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.06)' } }
+          } } });
+          return;
+        }
+        const smoothWin = parseInt(document.getElementById('smoothWinRange').value, 10) || 3;
+        const smoothed = movingAverage(pulseValues, smoothWin);
+        const useSmooth = mode === 'heart_rate_smooth';
+        sessionChartInstance = new Chart(ctx, { type: 'line', data: {
+          labels,
+          datasets: [{
+            label: useSmooth ? 'Puls – glattet (bpm)' : 'Puls (bpm)',
+            data: useSmooth ? smoothed : pulseValues,
+            borderColor: '#b65d68',
+            backgroundColor: 'rgba(182,93,104,.16)',
+            fill: mode === 'heart_rate_area',
+            pointRadius: 0,
+            borderWidth: 2,
+            tension: mode === 'heart_rate_smooth' ? .35 : 0
+          }]
+        }, options: { ...chartOptions(), interaction: { mode: 'index', intersect: false }, scales: {
+          x: { ticks: { color: '#777', maxTicksLimit: 12 }, grid: { color: 'rgba(0,0,0,.06)' } },
+          y: { title: { display: true, text: 'Puls (slag/min)', color: '#a94f5b' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.06)' } }
+        } } });
+        return;
+      }
+      if (mode === 'drag_duration') {
+        const drags = currentSessionMetrics.drags;
+        sessionChartInstance = new Chart(ctx, { type: 'bar', data: {
+          labels: drags.map((_, i) => `Drag ${i + 1}`),
+          datasets: [{ label: 'Varighet (sekunder)', data: drags.map(d => d.dur), backgroundColor: 'rgba(95,127,59,.35)', borderColor: '#5f7f3b', borderWidth: 1.5, borderRadius: 5 }]
+        }, options: chartOptions() });
+        return;
+      }
+      if (mode === 'drag_pulse') {
+        const drags = currentSessionMetrics.drags.filter(d => d.avgHr);
+        sessionChartInstance = new Chart(ctx, { type: 'scatter', data: {
+          datasets: [{ label: 'Drag (høyde vs snittpuls)', data: drags.map(d => ({ x: +d.height.toFixed(1), y: d.avgHr })), backgroundColor: '#3f6f93', pointRadius: 5 }]
+        }, options: { ...chartOptions(), scales: { x: { title: { display: true, text: 'Draghøyde (m)', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.07)' } }, y: { title: { display: true, text: 'Snittpuls (bpm)', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.07)' } } } } });
+        return;
+      }
+
+      if (mode === 'drags_bar') {
+        const drags = currentSessionMetrics.drags;
+        sessionChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: drags.map((_, i) => `Drag #${i + 1}`),
+            datasets: [{
+              label: 'Draghøyde (m)',
+              data: drags.map(d => +d.height.toFixed(1)),
+              backgroundColor: 'rgba(16, 185, 129, 0.55)',
+              borderColor: '#10b981',
+              borderWidth: 1.5,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#303030' }, onClick: () => {} },
+              tooltip: {
+                callbacks: {
+                  afterLabel: (item) => {
+                    const d = drags[item.dataIndex];
+                    return d ? [`Start: ${d.start}`, `Varighet: ${d.dur} s`, `Snittpuls: ${d.avgHr ? d.avgHr + ' bpm' : '—'}`] : [];
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: '#666' }, grid: { color: 'rgba(0,0,0,.07)' } },
+              y: { beginAtZero: true, ticks: { color: '#10b981' }, grid: { color: 'rgba(0,0,0,.07)' } }
+            }
+          }
+        });
+        return;
+      }
+
+      if (mode === 'drags_hist') {
+        const buckets = [
+          { label: '< 4 m', min: 0, max: 4, count: 0 },
+          { label: '4–6 m', min: 4, max: 6, count: 0 },
+          { label: '6–8 m', min: 6, max: 8, count: 0 },
+          { label: '8–10 m', min: 8, max: 10, count: 0 },
+          { label: '10+ m', min: 10, max: Infinity, count: 0 }
+        ];
+        for (const d of currentSessionMetrics.drags) {
+          const b = buckets.find(x => d.height >= x.min && d.height < x.max);
+          if (b) b.count++;
+        }
+
+        sessionChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: buckets.map(b => b.label),
+            datasets: [{
+              label: 'Antall drag',
+              data: buckets.map(b => b.count),
+              backgroundColor: 'rgba(245, 158, 11, 0.6)',
+              borderColor: '#f59e0b',
+              borderWidth: 1.5,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#303030' }, onClick: () => {} } },
+            scales: {
+              x: { ticks: { color: '#666' }, grid: { color: 'rgba(0,0,0,.07)' } },
+              y: { beginAtZero: true, ticks: { color: '#f59e0b', stepSize: 1 }, grid: { color: 'rgba(0,0,0,.07)' } }
+            }
+          }
+        });
+        return;
+      }
+
+      // Høydevisninger: profil, relativ høyde, moh og areal.
+      const recs = currentSession.records;
+      const checkboxRelative = document.getElementById('relativeAltToggle').checked;
+      const smooth = document.getElementById('smoothToggle').checked;
+      const smoothWin = parseInt(document.getElementById('smoothWinRange').value, 10);
+      const rawAlts = recs.map(r => (typeof r.altitude === 'number' ? r.altitude : null));
+      const alts = currentSessionMetrics.smoothAlts || movingAverage(rawAlts, smoothWin);
+      const valid = alts.filter(v => typeof v === 'number');
+      const minAlt = valid.length ? Math.min(...valid) : 0;
+      const labels = recs.map((r, i) => r.timestamp instanceof Date
+        ? r.timestamp.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })
+        : `#${i + 1}`);
+      const forceRelative = mode === 'altitude_rel';
+      const forceAbsolute = mode === 'altitude_abs';
+      const useRel = forceRelative || (!forceAbsolute && checkboxRelative);
+      const heightOnly = mode === 'altitude_rel' || mode === 'altitude_abs' || mode === 'altitude_area';
+      const altitudeData = alts.map(v => typeof v === 'number' ? +(useRel ? v - minAlt : v).toFixed(2) : null);
+      const hrData = recs.map(r => typeof r.heart_rate === 'number' ? r.heart_rate : null);
+      const hasHr = hrData.some(v => v !== null);
+      const heightLabel = useRel ? 'Høyde over start (m)' : 'Høyde (moh)';
+      const areaMode = mode === 'altitude_area';
+      const datasets = [{
+        label: heightLabel,
+        data: altitudeData,
+        borderColor: '#3f6f93',
+        backgroundColor: 'rgba(63, 111, 147, 0.20)',
+        fill: areaMode || mode === 'profile',
+        tension: smooth ? 0.35 : 0,
+        pointRadius: 0,
+        borderWidth: 2.2,
+        yAxisID: 'y'
+      }];
+      if (!heightOnly && hasHr) {
+        datasets.push({
+          label: 'Puls (bpm)', data: hrData,
+          borderColor: '#b65d68', backgroundColor: 'rgba(182,93,104,.10)',
+          tension: smooth ? 0.35 : 0, pointRadius: 0, borderWidth: 1.8,
+          yAxisID: 'y1', fill: false
+        });
+      }
+      sessionChartInstance = new Chart(ctx, {
+        type: 'line', data: { labels, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#303030', usePointStyle: true }, onClick: () => {} } },
+          scales: {
+            x: { ticks: { color: '#666', maxTicksLimit: 12 }, grid: { color: 'rgba(0,0,0,.06)' } },
+            y: { type: 'linear', position: 'left', beginAtZero: useRel, ticks: { color: '#3f6f93' }, grid: { color: 'rgba(0,0,0,.07)' }, title: { display: true, text: useRel ? 'Høyde over start (m)' : 'Høyde (moh)', color: '#3f6f93' } },
+            y1: { type: 'linear', position: 'right', display: !heightOnly && hasHr, ticks: { color: '#b65d68' }, grid: { drawOnChartArea: false }, title: { display: !heightOnly && hasHr, text: 'Puls (bpm)', color: '#b65d68' } }
+          }
+        }
+      });
+    }
+
+    function renderRawTable(recs) {
+      const head = document.getElementById('rawTableHead');
+      const body = document.getElementById('rawTableBody');
+      if (!recs.length) {
+        head.innerHTML = '';
+        body.innerHTML = `<tr><td style="color:var(--muted)">Ingen målepunkter.</td></tr>`;
+        return;
+      }
+      const keys = Array.from(new Set(recs.flatMap(r => Object.keys(r)))).filter(k => k !== 'rawTimestamp');
+      head.innerHTML = `<tr>${keys.map(k => `<th>${k}</th>`).join('')}</tr>`;
+      body.innerHTML = recs.slice(0, 400).map(r => `
+        <tr>${keys.map(k => {
+          let v = r[k];
+          if (v instanceof Date) v = v.toLocaleTimeString('nb-NO');
+          else if (typeof v === 'number') v = Number.isInteger(v) ? v : v.toFixed(2);
+          return `<td>${v ?? '—'}</td>`;
+        }).join('')}</tr>
+      `).join('');
+    }
+
+    function downloadCSV() {
+      if (!currentSession?.records?.length) return;
+      const recs = currentSession.records;
+      const keys = Array.from(new Set(recs.flatMap(r => Object.keys(r)))).filter(k => k !== 'rawTimestamp');
+      const csv = [
+        keys.join(','),
+        ...recs.map(r => keys.map(k => {
+          const v = r[k];
+          return v instanceof Date ? v.toISOString() : (v ?? '');
+        }).join(','))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = currentSession.fileName.replace(/\.fit$/i, '') + '.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
