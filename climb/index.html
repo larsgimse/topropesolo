@@ -291,24 +291,33 @@
 
     .heatmap-grid {
       display: grid;
-      grid-template-rows: repeat(7, 15px);
+      grid-template-rows: repeat(7, 25px);
       grid-auto-flow: column;
       gap: 4px;
       width: max-content;
     }
 
     .hm-cell {
-      width: 15px;
-      height: 15px;
+      width: 25px;
+      height: 25px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       border-radius: 3px;
-      background: #1e293b;
-      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: #f0f0ed;
+      border: 1px solid rgba(70, 70, 60, 0.12);
+      color: #555;
+      font-size: 9px;
+      line-height: 1;
+      font-weight: 600;
+      box-sizing: border-box;
     }
 
-    .hm-l1 { background: rgba(16, 185, 129, 0.28); }
-    .hm-l2 { background: rgba(16, 185, 129, 0.52); }
-    .hm-l3 { background: rgba(56, 189, 248, 0.72); }
-    .hm-l4 { background: #38bdf8; }
+    .hm-cell.hm-month-start { outline: 1px solid #777; outline-offset: 1px; }
+    .hm-l1 { background: rgba(16, 185, 129, 0.28); color: #173c2d; }
+    .hm-l2 { background: rgba(16, 185, 129, 0.52); color: #123b2b; }
+    .hm-l3 { background: rgba(56, 189, 248, 0.72); color: #123448; }
+    .hm-l4 { background: #38bdf8; color: #102f3c; }
 
     details.menu-box {
       background: var(--card);
@@ -1460,12 +1469,16 @@ td,th { border-bottom:1px solid #e8e8e3; }
         const key = `${cur.getFullYear()}_${String(cur.getMonth() + 1).padStart(2, '0')}_${String(cur.getDate()).padStart(2, '0')}`;
         const val = ascByDate.get(key) || 0;
         let cls = 'hm-cell';
+        if (cur.getDate() === 1) cls += ' hm-month-start';
         if (val >= 220) cls += ' hm-l4';
         else if (val >= 120) cls += ' hm-l3';
         else if (val >= 50) cls += ' hm-l2';
         else if (val > 0) cls += ' hm-l1';
-        const title = `${key.replace(/_/g, '-')}: ${val} m`;
-        html += `<div class="${cls}" title="${title}"></div>`;
+        const dateLabel = cur.getDate() === 1
+          ? `${cur.getDate()} ${cur.toLocaleDateString('nb-NO', { month: 'short' }).replace('.', '')}`
+          : String(cur.getDate());
+        const title = `${key.replace(/_/g, '-')}: ${val} høydemeter`;
+        html += `<div class="${cls}" title="${title}" aria-label="${key.replace(/_/g, '-')}: ${val} høydemeter">${dateLabel}</div>`;
       }
       grid.innerHTML = html;
     }
