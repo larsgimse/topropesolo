@@ -520,6 +520,19 @@ td,th { border-bottom:1px solid #e8e8e3; }
   .chart-wrap { height:260px; }
 }
 
+
+    .session-details { min-width: 0; }
+    .session-details > summary {
+      list-style: none; cursor: pointer; display:flex; align-items:center;
+      justify-content:space-between; gap:10px; padding:11px 13px;
+      border:1px solid var(--line); background:var(--panel); color:var(--text);
+      font-size:.88rem; font-weight:650;
+    }
+    .session-details > summary::-webkit-details-marker { display:none; }
+    .session-details[open] > summary { border-bottom:0; }
+    .session-details[open] .chev { transform:rotate(90deg); }
+    .session-detail-panel { border-top:0; }
+    @media (max-width: 760px) { .session-details { grid-column:1 / -1; } }
   </style>
 </head>
 <body>
@@ -571,61 +584,6 @@ td,th { border-bottom:1px solid #e8e8e3; }
       </div>
     </details>
 
-    <!-- KALENDER + VALGT ØKT -->
-    <div class="layout-top">
-      <div class="panel" style="margin-bottom:0;">
-        <div class="cal-header">
-          <button class="cal-nav-btn" id="prevMonthBtn">&lsaquo;</button>
-          <div class="cal-month-title" id="calMonthTitle">Måned</div>
-          <button class="cal-nav-btn" id="nextMonthBtn">&rsaquo;</button>
-        </div>
-
-        <div class="cal-grid" id="calGrid"></div>
-        <div class="session-list" id="sessionList"></div>
-      </div>
-
-      <div class="panel" style="margin-bottom:0;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <div>
-            <h2 id="selectedSessionTitle" style="margin:0; font-size:1.15rem;">Velg en økt i kalenderen</h2>
-            <div class="subtitle" id="selectedSessionMeta">Klikk på en markert dato for å vise visualisering og nøkkeltall</div>
-          </div>
-          <span class="badge" id="fileBadge">Ingen fil</span>
-        </div>
-
-        <div class="controls-bar">
-          <label>
-            Visning:
-            <select id="sessionVizQuickSelect" onchange="syncSessionVizFromQuick(this.value)">
-              <option value="profile" selected>Høyde & puls</option>
-              <option value="drags_bar">Drag-for-drag</option>
-              <option value="drags_hist">Drag-fordeling</option>
-              <option value="heart_rate">Puls gjennom økten</option>
-              <option value="drag_duration">Varighet per drag</option>
-              <option value="drag_pulse">Høyde mot puls</option>
-            </select>
-          </label>
-          <label>
-            Min. drag: <strong id="minClimbVal">4.0 m</strong>
-            <input type="range" id="minClimbRange" min="1.5" max="10" step="0.5" value="4.0" oninput="recalcAll()" />
-          </label>
-          <label>
-            Utjevning: <strong id="smoothWinVal">3 pkt</strong>
-            <input type="range" id="smoothWinRange" min="1" max="9" step="2" value="3" oninput="recalcAll()" />
-          </label>
-          <label><input type="checkbox" id="relativeAltToggle" checked onchange="renderSessionViz()" /> Relativ høyde</label>
-          <label><input type="checkbox" id="smoothToggle" checked onchange="renderSessionViz()" /> Glatt kurve</label>
-        </div>
-
-        <div class="grid-stats" id="statsGrid"></div>
-
-        <div class="chart-wrap">
-          <canvas id="sessionChart"></canvas>
-        </div>
-      </div>
-    </div>
-
-
     <!-- TOTALOVERSIKT BASERT PÅ ALL DATA -->
     <section class="panel">
       <div class="total-header">
@@ -676,6 +634,68 @@ td,th { border-bottom:1px solid #e8e8e3; }
         </div>
       </details>
     </section>
+
+
+    <!-- KALENDER + VALGT ØKT -->
+    <div class="layout-top">
+      <div class="panel" style="margin-bottom:0;">
+        <div class="cal-header">
+          <button class="cal-nav-btn" id="prevMonthBtn">&lsaquo;</button>
+          <div class="cal-month-title" id="calMonthTitle">Måned</div>
+          <button class="cal-nav-btn" id="nextMonthBtn">&rsaquo;</button>
+        </div>
+
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="session-list" id="sessionList"></div>
+      </div>
+
+      <details class="session-details" id="sessionDetails">
+        <summary>
+          <span>Enkelt økt – åpne visualisering</span>
+          <span class="chev">&#9654;</span>
+        </summary>
+        <div class="panel session-detail-panel" style="margin-bottom:0;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <h2 id="selectedSessionTitle" style="margin:0; font-size:1.15rem;">Velg en økt i kalenderen</h2>
+            <div class="subtitle" id="selectedSessionMeta">Klikk på en markert dato for å vise visualisering og nøkkeltall</div>
+          </div>
+          <span class="badge" id="fileBadge">Ingen fil</span>
+        </div>
+
+        <div class="controls-bar">
+          <label>
+            Visning:
+            <select id="sessionVizQuickSelect" onchange="syncSessionVizFromQuick(this.value)">
+              <option value="profile" selected>Høyde & puls</option>
+              <option value="drags_bar">Drag-for-drag</option>
+              <option value="drags_hist">Drag-fordeling</option>
+              <option value="heart_rate">Puls gjennom økten</option>
+              <option value="drag_duration">Varighet per drag</option>
+              <option value="drag_pulse">Høyde mot puls</option>
+            </select>
+          </label>
+          <label>
+            Min. drag: <strong id="minClimbVal">4.0 m</strong>
+            <input type="range" id="minClimbRange" min="1.5" max="10" step="0.5" value="4.0" oninput="recalcAll()" />
+          </label>
+          <label>
+            Utjevning: <strong id="smoothWinVal">3 pkt</strong>
+            <input type="range" id="smoothWinRange" min="1" max="9" step="2" value="3" oninput="recalcAll()" />
+          </label>
+          <label><input type="checkbox" id="relativeAltToggle" checked onchange="renderSessionViz()" /> Relativ høyde</label>
+          <label><input type="checkbox" id="smoothToggle" checked onchange="renderSessionViz()" /> Glatt kurve</label>
+        </div>
+
+        <div class="grid-stats" id="statsGrid"></div>
+
+        <div class="chart-wrap">
+          <canvas id="sessionChart"></canvas>
+        </div>
+        </div>
+      </details>
+    </div>
+
 
     <!-- LUKKEDE MENYER FOR DETALJDATA -->
     <details class="menu-box">
@@ -920,6 +940,8 @@ td,th { border-bottom:1px solid #e8e8e3; }
     }
 
     async function selectDate(dateKey) {
+      const sessionDetails = document.getElementById('sessionDetails');
+      if (sessionDetails) sessionDetails.open = true;
       selectedDateKey = dateKey;
       const [y, m] = dateKey.split('_').map(Number);
       currentCalDate = new Date(y, m - 1, 1);
@@ -933,7 +955,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
         recalcAll();
         // Bring the selected session and its visualization into view.
         requestAnimationFrame(() => {
-          const vizPanel = document.getElementById('selectedSessionTitle')?.closest('.panel');
+          const vizPanel = document.getElementById('sessionDetails');
           vizPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       } catch (err) {
