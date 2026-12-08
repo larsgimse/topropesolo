@@ -16,6 +16,7 @@
       --accent: #38bdf8;
       --accent-2: #f43f5e;
       --success: #10b981;
+      --warning: #f59e0b;
     }
 
     * { box-sizing: border-box; }
@@ -39,7 +40,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     h1 {
@@ -58,7 +59,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .total-header {
@@ -72,10 +73,10 @@
 
     .layout-top {
       display: grid;
-      grid-template-columns: 350px 1fr;
+      grid-template-columns: 340px 1fr;
       gap: 20px;
       align-items: start;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     @media (max-width: 940px) {
@@ -253,8 +254,20 @@
       gap: 6px;
     }
 
-    input[type="range"] {
+    select, input[type="range"] {
       accent-color: var(--accent);
+    }
+
+    select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.82rem;
+    }
+
+    input[type="range"] {
       width: 90px;
     }
 
@@ -264,9 +277,38 @@
 
     .chart-wrap {
       position: relative;
-      height: 310px;
+      height: 295px;
       width: 100%;
     }
+
+    .heatmap-wrap {
+      padding: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-rows: repeat(7, 15px);
+      grid-auto-flow: column;
+      gap: 4px;
+      width: max-content;
+    }
+
+    .hm-cell {
+      width: 15px;
+      height: 15px;
+      border-radius: 3px;
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .hm-l1 { background: rgba(16, 185, 129, 0.28); }
+    .hm-l2 { background: rgba(16, 185, 129, 0.52); }
+    .hm-l3 { background: rgba(56, 189, 248, 0.72); }
+    .hm-l4 { background: #38bdf8; }
 
     details.menu-box {
       background: var(--card);
@@ -279,9 +321,9 @@
     details.menu-box > summary {
       list-style: none;
       cursor: pointer;
-      padding: 14px 18px;
+      padding: 13px 18px;
       font-weight: 600;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -308,8 +350,32 @@
     }
 
     .menu-content {
-      padding: 0 18px 18px 18px;
+      padding: 14px 18px 18px 18px;
       border-top: 1px solid var(--border);
+    }
+
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .picker-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .picker-card span {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
     }
 
     table {
@@ -335,7 +401,7 @@
     .table-scroll {
       max-height: 290px;
       overflow-y: auto;
-      margin-top: 10px;
+      margin-top: 8px;
     }
 
     .badge {
@@ -369,6 +435,8 @@
       color: var(--text);
       border: 1px solid var(--border);
     }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -385,19 +453,59 @@
       </div>
     </header>
 
+    <!-- MENY FOR Å VELGE VISUALISERING (BÅDE TOTALT OG PER ØKT) -->
+    <details class="menu-box">
+      <summary>
+        <span>Visualiseringsmeny (total & enkeltøkt)</span>
+        <span class="chev">&#9654;</span>
+      </summary>
+      <div class="menu-content">
+        <div class="picker-grid">
+          <div class="picker-card">
+            <span>Totaloversikt – visning</span>
+            <select id="totalVizSelect" onchange="recalcAll()">
+              <option value="sessions_bar" selected>Klatret & drag per økt (graf)</option>
+              <option value="heatmap">Aktivitets-heatmap (siste 16 uker)</option>
+              <option value="none">Kun nøkkeltall (skjul graf)</option>
+            </select>
+          </div>
+          <div class="picker-card">
+            <span>Valgt økt – visning</span>
+            <select id="sessionVizSelect" onchange="renderSessionViz()">
+              <option value="profile" selected>Høyde & puls (profil)</option>
+              <option value="drags_bar">Drag-for-drag (høyde per drag)</option>
+              <option value="drags_hist">Drag-fordeling (høydebånd)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </details>
+
     <!-- TOTALOVERSIKT BASERT PÅ ALL DATA -->
     <section class="panel">
       <div class="total-header">
         <div>
           <h2 style="margin:0; font-size:1.15rem;">Totaloversikt (alle økter)</h2>
-          <div class="subtitle" id="totalOverviewSub">Beregnet fra tilgjengelige .fit-filer i climb/data/</div>
+          <div class="subtitle" id="totalVizSubtitle">Klatret høydemeter og antall drag på tvers av økter</div>
         </div>
         <span class="badge" id="totalSessionsBadge">0 økter</span>
       </div>
 
       <div class="grid-stats" id="totalStatsGrid"></div>
 
-      <details class="menu-box" style="margin-bottom:0;">
+      <div id="totalChartContainer" class="chart-wrap">
+        <canvas id="totalChart"></canvas>
+      </div>
+
+      <div id="totalHeatmapContainer" class="heatmap-wrap hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:0.78rem; color:var(--muted);">
+          <span>Aktivitet siste 16 uker (høydemeter per dag)</span>
+          <span>Mindre &rarr; Mer</span>
+        </div>
+        <div id="heatmapGrid" class="heatmap-grid"></div>
+      </div>
+
+      <details class="menu-box" style="margin-top:14px; margin-bottom:0;">
         <summary>
           <span>Oversikt per økt (alle datoer)</span>
           <span class="chev">&#9654;</span>
@@ -441,12 +549,20 @@
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
           <div>
             <h2 id="selectedSessionTitle" style="margin:0; font-size:1.15rem;">Velg en økt i kalenderen</h2>
-            <div class="subtitle" id="selectedSessionMeta">Klikk på en markert dato for å vise høydeprofil og puls</div>
+            <div class="subtitle" id="selectedSessionMeta">Klikk på en markert dato for å vise visualisering og nøkkeltall</div>
           </div>
           <span class="badge" id="fileBadge">Ingen fil</span>
         </div>
 
         <div class="controls-bar">
+          <label>
+            Visning:
+            <select id="sessionVizQuickSelect" onchange="syncSessionVizFromQuick(this.value)">
+              <option value="profile" selected>Høyde & puls</option>
+              <option value="drags_bar">Drag-for-drag</option>
+              <option value="drags_hist">Drag-fordeling</option>
+            </select>
+          </label>
           <label>
             Min. drag: <strong id="minClimbVal">4.0 m</strong>
             <input type="range" id="minClimbRange" min="1.5" max="10" step="0.5" value="4.0" oninput="recalcAll()" />
@@ -455,8 +571,8 @@
             Utjevning: <strong id="smoothWinVal">3 pkt</strong>
             <input type="range" id="smoothWinRange" min="1" max="9" step="2" value="3" oninput="recalcAll()" />
           </label>
-          <label><input type="checkbox" id="relativeAltToggle" checked onchange="renderChart()" /> Relativ høyde</label>
-          <label><input type="checkbox" id="smoothToggle" checked onchange="renderChart()" /> Glatt kurve</label>
+          <label><input type="checkbox" id="relativeAltToggle" checked onchange="renderSessionViz()" /> Relativ høyde</label>
+          <label><input type="checkbox" id="smoothToggle" checked onchange="renderSessionViz()" /> Glatt kurve</label>
         </div>
 
         <div class="grid-stats" id="statsGrid"></div>
@@ -499,7 +615,7 @@
         <span class="chev">&#9654;</span>
       </summary>
       <div class="menu-content">
-        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+        <div style="display:flex; justify-content:flex-end; margin-bottom:6px;">
           <button class="btn btn-secondary" style="padding:5px 11px; font-size:0.78rem;" onclick="downloadCSV()">Eksporter CSV</button>
         </div>
         <div class="table-scroll">
@@ -537,14 +653,16 @@
   </div>
 
   <script>
-    const DATA_DIR = 'data'; // climb/data/ når index.html ligger i climb/
+    const DATA_DIR = 'data';
     const availableDates = new Set();
     const checkedMonths = new Set();
-    const sessionsCache = new Map(); // dateKey -> parsedSession
+    const sessionsCache = new Map();
     let currentCalDate = new Date();
     let selectedDateKey = null;
     let currentSession = null;
-    let chartInstance = null;
+    let currentSessionMetrics = null;
+    let sessionChartInstance = null;
+    let totalChartInstance = null;
 
     document.getElementById('prevMonthBtn').addEventListener('click', async () => {
       currentCalDate = new Date(currentCalDate.getFullYear(), currentCalDate.getMonth() - 1, 1);
@@ -572,6 +690,11 @@
       renderCalendar();
       recalcAll();
     });
+
+    function syncSessionVizFromQuick(val) {
+      document.getElementById('sessionVizSelect').value = val;
+      renderSessionViz();
+    }
 
     init();
 
@@ -655,9 +778,7 @@
       const startOffset = (firstDay.getDay() + 6) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-      for (let i = 0; i < startOffset; i++) {
-        html += `<div class="cal-day empty"></div>`;
-      }
+      for (let i = 0; i < startOffset; i++) html += `<div class="cal-day empty"></div>`;
 
       for (let d = 1; d <= daysInMonth; d++) {
         const key = `${year}_${String(month + 1).padStart(2, '0')}_${String(d).padStart(2, '0')}`;
@@ -976,6 +1097,7 @@
 
       if (!currentSession) return;
       const m = computeSessionMetrics(currentSession, minClimb, smoothWin);
+      currentSessionMetrics = m;
 
       const spanStr = m.spanSec ? `${Math.floor(m.spanSec / 60)}m ${m.spanSec % 60}s` : '—';
       document.getElementById('statsGrid').innerHTML = [
@@ -1010,19 +1132,17 @@
       `).join('');
 
       renderRawTable(currentSession.records);
-      renderChart(m.smoothAlts);
+      renderSessionViz();
     }
 
     function renderTotalOverview(minClimb, smoothWin) {
       const keys = Array.from(sessionsCache.keys()).sort();
       document.getElementById('totalSessionsBadge').textContent = `${keys.length} økt${keys.length === 1 ? '' : 'er'}`;
 
-      let sumDrags = 0;
-      let sumAsc = 0;
-      let sumSec = 0;
-      let peakDragAll = 0;
+      let sumDrags = 0, sumAsc = 0, sumSec = 0, peakDragAll = 0;
       const hrList = [];
       const rows = [];
+      const ascByDate = new Map();
 
       for (const k of keys) {
         const sess = sessionsCache.get(k);
@@ -1032,6 +1152,7 @@
         sumSec += m.spanSec;
         if (m.maxDrag > peakDragAll) peakDragAll = m.maxDrag;
         if (m.avgHr) hrList.push(m.avgHr);
+        ascByDate.set(k, (ascByDate.get(k) || 0) + Math.round(m.totalAsc));
 
         rows.push({
           key: k,
@@ -1065,35 +1186,220 @@
       `).join('');
 
       const tbody = document.getElementById('allSessionsTableBody');
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted)">Ingen økter funnet.</td></tr>`;
+      tbody.innerHTML = rows.length
+        ? rows.slice().reverse().map(r => `
+          <tr style="cursor:pointer;" onclick="selectDate('${r.key}')">
+            <td><strong>${r.dateLabel}</strong></td>
+            <td style="color:var(--muted)">${r.fileName}</td>
+            <td>${r.drags}</td>
+            <td><strong>${r.asc} m</strong></td>
+            <td>${r.maxDrag ? r.maxDrag.toFixed(1) + ' m' : '—'}</td>
+            <td>${r.avgHr ? r.avgHr + ' bpm' : '—'}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" style="color:var(--muted)">Ingen økter funnet.</td></tr>`;
+
+      const mode = document.getElementById('totalVizSelect').value;
+      const chartBox = document.getElementById('totalChartContainer');
+      const hmBox = document.getElementById('totalHeatmapContainer');
+      const subEl = document.getElementById('totalVizSubtitle');
+
+      if (totalChartInstance) {
+        totalChartInstance.destroy();
+        totalChartInstance = null;
+      }
+
+      if (mode === 'none') {
+        chartBox.classList.add('hidden');
+        hmBox.classList.add('hidden');
+        subEl.textContent = 'Graf skjult (valgt i visualiseringsmeny)';
         return;
       }
 
-      tbody.innerHTML = rows.slice().reverse().map(r => `
-        <tr style="cursor:pointer;" onclick="selectDate('${r.key}')">
-          <td><strong>${r.dateLabel}</strong></td>
-          <td style="color:var(--muted)">${r.fileName}</td>
-          <td>${r.drags}</td>
-          <td><strong>${r.asc} m</strong></td>
-          <td>${r.maxDrag ? r.maxDrag.toFixed(1) + ' m' : '—'}</td>
-          <td>${r.avgHr ? r.avgHr + ' bpm' : '—'}</td>
-        </tr>
-      `).join('');
+      if (mode === 'heatmap') {
+        chartBox.classList.add('hidden');
+        hmBox.classList.remove('hidden');
+        subEl.textContent = 'Aktivitets-heatmap over siste 16 uker';
+        renderHeatmap(ascByDate);
+        return;
+      }
+
+      hmBox.classList.add('hidden');
+      chartBox.classList.remove('hidden');
+      subEl.textContent = 'Klatret høydemeter og antall drag per økt';
+
+      const ctx = document.getElementById('totalChart').getContext('2d');
+      totalChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: rows.map(r => r.dateLabel),
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Klatret (m)',
+              data: rows.map(r => r.asc),
+              backgroundColor: 'rgba(56, 189, 248, 0.55)',
+              borderColor: '#38bdf8',
+              borderWidth: 1.5,
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: 'Antall drag',
+              data: rows.map(r => r.drags),
+              borderColor: '#10b981',
+              backgroundColor: '#10b981',
+              tension: 0.25,
+              pointRadius: 4,
+              borderWidth: 2.2,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#f8fafc' } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            y: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              ticks: { color: '#38bdf8' },
+              grid: { color: 'rgba(51,65,85,0.35)' }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              ticks: { color: '#10b981', stepSize: 1 },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
     }
 
-    function renderChart(preSmooth) {
-      if (!currentSession) return;
-      const recs = currentSession.records;
-      const ctx = document.getElementById('sessionChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
+    function renderHeatmap(ascByDate) {
+      const grid = document.getElementById('heatmapGrid');
+      const end = new Date();
+      end.setHours(0, 0, 0, 0);
+      const start = new Date(end);
+      start.setDate(end.getDate() - 16 * 7 + 1);
 
+      let html = '';
+      for (let cur = new Date(start); cur <= end; cur.setDate(cur.getDate() + 1)) {
+        const key = `${cur.getFullYear()}_${String(cur.getMonth() + 1).padStart(2, '0')}_${String(cur.getDate()).padStart(2, '0')}`;
+        const val = ascByDate.get(key) || 0;
+        let cls = 'hm-cell';
+        if (val >= 220) cls += ' hm-l4';
+        else if (val >= 120) cls += ' hm-l3';
+        else if (val >= 50) cls += ' hm-l2';
+        else if (val > 0) cls += ' hm-l1';
+        const title = `${key.replace(/_/g, '-')}: ${val} m`;
+        html += `<div class="${cls}" title="${title}"></div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderSessionViz() {
+      if (!currentSession || !currentSessionMetrics) return;
+      const mode = document.getElementById('sessionVizSelect').value;
+      document.getElementById('sessionVizQuickSelect').value = mode;
+
+      const ctx = document.getElementById('sessionChart').getContext('2d');
+      if (sessionChartInstance) {
+        sessionChartInstance.destroy();
+        sessionChartInstance = null;
+      }
+
+      if (mode === 'drags_bar') {
+        const drags = currentSessionMetrics.drags;
+        sessionChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: drags.map((_, i) => `Drag #${i + 1}`),
+            datasets: [{
+              label: 'Draghøyde (m)',
+              data: drags.map(d => +d.height.toFixed(1)),
+              backgroundColor: 'rgba(16, 185, 129, 0.55)',
+              borderColor: '#10b981',
+              borderWidth: 1.5,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#f8fafc' } },
+              tooltip: {
+                callbacks: {
+                  afterLabel: (item) => {
+                    const d = drags[item.dataIndex];
+                    return d ? [`Start: ${d.start}`, `Varighet: ${d.dur} s`, `Snittpuls: ${d.avgHr ? d.avgHr + ' bpm' : '—'}`] : [];
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+              y: { beginAtZero: true, ticks: { color: '#10b981' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+            }
+          }
+        });
+        return;
+      }
+
+      if (mode === 'drags_hist') {
+        const buckets = [
+          { label: '< 4 m', min: 0, max: 4, count: 0 },
+          { label: '4–6 m', min: 4, max: 6, count: 0 },
+          { label: '6–8 m', min: 6, max: 8, count: 0 },
+          { label: '8–10 m', min: 8, max: 10, count: 0 },
+          { label: '10+ m', min: 10, max: Infinity, count: 0 }
+        ];
+        for (const d of currentSessionMetrics.drags) {
+          const b = buckets.find(x => d.height >= x.min && d.height < x.max);
+          if (b) b.count++;
+        }
+
+        sessionChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: buckets.map(b => b.label),
+            datasets: [{
+              label: 'Antall drag',
+              data: buckets.map(b => b.count),
+              backgroundColor: 'rgba(245, 158, 11, 0.6)',
+              borderColor: '#f59e0b',
+              borderWidth: 1.5,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#f8fafc' } } },
+            scales: {
+              x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+              y: { beginAtZero: true, ticks: { color: '#f59e0b', stepSize: 1 }, grid: { color: 'rgba(51,65,85,0.35)' } }
+            }
+          }
+        });
+        return;
+      }
+
+      // Standard: Høyde & puls (profil)
+      const recs = currentSession.records;
       const useRel = document.getElementById('relativeAltToggle').checked;
       const smooth = document.getElementById('smoothToggle').checked;
       const smoothWin = parseInt(document.getElementById('smoothWinRange').value, 10);
 
       const rawAlts = recs.map(r => (typeof r.altitude === 'number' ? r.altitude : null));
-      const alts = preSmooth || movingAverage(rawAlts, smoothWin);
+      const alts = currentSessionMetrics.smoothAlts || movingAverage(rawAlts, smoothWin);
       const valid = alts.filter(v => typeof v === 'number');
       const minAlt = valid.length ? Math.min(...valid) : 0;
 
@@ -1129,7 +1435,7 @@
         });
       }
 
-      chartInstance = new Chart(ctx, {
+      sessionChartInstance = new Chart(ctx, {
         type: 'line',
         data: { labels, datasets },
         options: {
