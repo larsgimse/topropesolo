@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redpoint Klatrelogg – Kalender & Visualisering</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #f43f5e;
+      --success: #10b981;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .layout-top {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 940px) {
+      .layout-top { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .cal-month-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-transform: capitalize;
+    }
+
+    .cal-nav-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .cal-nav-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .cal-dow {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+      padding-bottom: 4px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--card-2);
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.88rem;
+      cursor: default;
+      position: relative;
+      user-select: none;
+    }
+
+    .cal-day.empty {
+      background: transparent;
+    }
+
+    .cal-day.has-session {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .cal-day.has-session:hover {
+      transform: translateY(-1px);
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .cal-day.selected {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--success);
+      margin-top: 2px;
+    }
+
+    .cal-day.selected .cal-dot {
+      background: #0f172a;
+    }
+
+    .session-list {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .session-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      margin-bottom: 4px;
+      background: var(--card-2);
+    }
+
+    .session-item:hover, .session-item.active {
+      outline: 1px solid var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .stat-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      padding: 9px 12px;
+      background: var(--card-2);
+      border-radius: 10px;
+    }
+
+    .controls-bar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      width: 90px;
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 320px;
+      width: 100%;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      background: var(--card);
+    }
+
+    .table-scroll {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+
+    .status-msg {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.84rem;
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Redpoint Klatrelogg</h1>
+        <div class="subtitle">Leser <code>data/YYYY_MM_DD.fit</code> og viser økter i kalender</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span id="scanStatus" class="status-msg">Søker etter økter i data/...</span>
+        <button class="btn btn-secondary" onclick="document.getElementById('localFitInput').click()">Last lokal .fit</button>
+        <input type="file" id="localFitInput" accept=".fit" style="display:none" />
+      </div>
+    </header>
+
+    <div class="layout-top">
+      <!-- KALENDERPANEL -->
+      <div class="panel">
+        <div class="cal-header">
+          <button class="cal-nav-btn" id="prevMonthBtn">&lsaquo;</button>
+          <div class="cal-month-title" id="calMonthTitle">Måned</div>
+          <button class="cal-nav-btn" id="nextMonthBtn">&rsaquo;</button>
+        </div>
+
+        <div class="cal-grid" id="calGrid"></div>
+
+        <div class="session-list" id="sessionList"></div>
+      </div>
+
+      <!-- HOVEDVISUALISERING -->
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <h2 id="selectedSessionTitle" style="margin:0; font-size:1.15rem;">Velg en økt i kalenderen</h2>
+            <div class="subtitle" id="selectedSessionMeta">Klikk på en markert dato for å vise høydeprofil, drag og puls</div>
+          </div>
+          <span class="badge" id="fileBadge">Ingen fil</span>
+        </div>
+
+        <div class="controls-bar">
+          <label>
+            Min. drag: <strong id="minClimbVal">4.0 m</strong>
+            <input type="range" id="minClimbRange" min="1.5" max="10" step="0.5" value="4.0" oninput="recalcSession()" />
+          </label>
+          <label>
+            Utjevning: <strong id="smoothWinVal">3 pkt</strong>
+            <input type="range" id="smoothWinRange" min="1" max="9" step="2" value="3" oninput="recalcSession()" />
+          </label>
+          <label><input type="checkbox" id="relativeAltToggle" checked onchange="renderChart()" /> Relativ høyde</label>
+          <label><input type="checkbox" id="smoothToggle" checked onchange="renderChart()" /> Glatt kurve</label>
+        </div>
+
+        <div class="grid-stats" id="statsGrid"></div>
+
+        <div class="chart-wrap">
+          <canvas id="sessionChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0; font-size:1rem;">Registrerte klatredrag</h3>
+          <span class="badge" id="dragCountBadge">0 drag</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Start</th>
+                <th>Varighet</th>
+                <th>Høyde</th>
+                <th>Snittpuls</th>
+              </tr>
+            </thead>
+            <tbody id="dragsTableBody">
+              <tr><td colspan="5" style="color:var(--muted)">Ingen økt valgt.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0; font-size:1rem;">Fil- og øktmetadata</h3>
+          <button class="btn btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="downloadCSV()">Eksporter CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Felt</th>
+                <th>Verdi</th>
+              </tr>
+            </thead>
+            <tbody id="metaTableBody">
+              <tr><td colspan="2" style="color:var(--muted)">Ingen økt valgt.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin:0 0 10px 0; font-size:1rem;">Målepunkter (rådata)</h3>
+      <div class="table-scroll">
+        <table>
+          <thead id="rawTableHead"></thead>
+          <tbody id="rawTableBody">
+            <tr><td style="color:var(--muted)">Ingen økt valgt.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA_DIR = 'data';
+    const availableDates = new Set(); // 'YYYY_MM_DD'
+    const checkedMonths = new Set(); // 'YYYY_MM'
+    let currentCalDate = new Date();
+    let selectedDateKey = null;
+    let currentSession = null;
+    let chartInstance = null;
+
+    document.getElementById('prevMonthBtn').addEventListener('click', async () => {
+      currentCalDate = new Date(currentCalDate.getFullYear(), currentCalDate.getMonth() - 1, 1);
+      await ensureMonthScanned(currentCalDate.getFullYear(), currentCalDate.getMonth());
+      renderCalendar();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', async () => {
+      currentCalDate = new Date(currentCalDate.getFullYear(), currentCalDate.getMonth() + 1, 1);
+      await ensureMonthScanned(currentCalDate.getFullYear(), currentCalDate.getMonth());
+      renderCalendar();
+    });
+
+    document.getElementById('localFitInput').addEventListener('change', async (e) => {
+      if (!e.target.files.length) return;
+      const file = e.target.files[0];
+      const buf = await file.arrayBuffer();
+      const parsed = parseFitBinary(buf, file.name);
+      loadParsedSession(parsed, file.name.replace(/\.fit$/i, ''));
+    });
+
+    init();
+
+    async function init() {
+      const statusEl = document.getElementById('scanStatus');
+      // 1. Prøv først data/manifest.json hvis den finnes
+      try {
+        const res = await fetch(`${DATA_DIR}/manifest.json`, { cache: 'no-store' });
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            list.forEach(item => {
+              const m = String(item).match(/(\d{4}_\d{2}_\d{2})/);
+              if (m) availableDates.add(m[1]);
+            });
+          }
+        }
+      } catch (_) {}
+
+      // 2. Skann gjeldende måned og forrige måned etter YYYY_MM_DD.fit
+      const now = new Date();
+      await ensureMonthScanned(now.getFullYear(), now.getMonth());
+      const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      await ensureMonthScanned(prev.getFullYear(), prev.getMonth());
+
+      const sorted = Array.from(availableDates).sort();
+      if (sorted.length) {
+        const latest = sorted[sorted.length - 1];
+        const [y, m] = latest.split('_').map(Number);
+        currentCalDate = new Date(y, m - 1, 1);
+        await ensureMonthScanned(y, m - 1);
+        renderCalendar();
+        await selectDate(latest);
+        statusEl.textContent = `${availableDates.size} økt(er) funnet`;
+      } else {
+        renderCalendar();
+        statusEl.textContent = 'Ingen .fit-filer funnet i data/';
+      }
+    }
+
+    async function ensureMonthScanned(year, monthIndex) {
+      const ym = `${year}_${String(monthIndex + 1).padStart(2, '0')}`;
+      if (checkedMonths.has(ym)) return;
+      checkedMonths.add(ym);
+
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const checks = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${ym}_${String(d).padStart(2, '0')}`;
+        if (availableDates.has(key)) continue;
+        checks.push(
+          fetch(`${DATA_DIR}/${key}.fit`, { method: 'HEAD' })
+            .then(r => { if (r.ok) availableDates.add(key); })
+            .catch(() => {})
+        );
+      }
+      await Promise.all(checks);
+    }
+
+    function renderCalendar() {
+      const year = currentCalDate.getFullYear();
+      const month = currentCalDate.getMonth();
+      const titleEl = document.getElementById('calMonthTitle');
+      titleEl.textContent = currentCalDate.toLocaleDateString('nb-NO', { month: 'long', year: 'numeric' });
+
+      const grid = document.getElementById('calGrid');
+      const dows = ['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'];
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7; // Mandag = 0
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < startOffset; i++) {
+        html += `<div class="cal-day empty"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${year}_${String(month + 1).padStart(2, '0')}_${String(d).padStart(2, '0')}`;
+        const hasSession = availableDates.has(key);
+        const isSelected = selectedDateKey === key;
+        const classes = ['cal-day'];
+        if (hasSession) classes.push('has-session');
+        if (isSelected) classes.push('selected');
+
+        html += `
+          <div class="${classes.join(' ')}" ${hasSession ? `onclick="selectDate('${key}')"` : ''}>
+            <span>${d}</span>
+            ${hasSession ? '<span class="cal-dot"></span>' : ''}
+          </div>
+        `;
+      }
+
+      grid.innerHTML = html;
+      renderSessionList();
+    }
+
+    function renderSessionList() {
+      const listEl = document.getElementById('sessionList');
+      const sorted = Array.from(availableDates).sort().reverse();
+      if (!sorted.length) {
+        listEl.innerHTML = `<div class="status-msg">Legg filer i <code>data/YYYY_MM_DD.fit</code></div>`;
+        return;
+      }
+
+      listEl.innerHTML = `<div style="font-size:0.75rem; color:var(--muted); margin-bottom:6px; font-weight:600;">ALLE FUNNE ØKTER (${sorted.length})</div>` +
+        sorted.map(key => {
+          const formatted = key.replace(/_/g, '-');
+          const active = selectedDateKey === key ? 'active' : '';
+          return `
+            <div class="session-item ${active}" onclick="selectDate('${key}')">
+              <span>${formatted}</span>
+              <span style="color:var(--accent); font-size:0.78rem;">${key}.fit</span>
+            </div>
+          `;
+        }).join('');
+    }
+
+    async function selectDate(dateKey) {
+      selectedDateKey = dateKey;
+      const [y, m, d] = dateKey.split('_').map(Number);
+      currentCalDate = new Date(y, m - 1, 1);
+      await ensureMonthScanned(y, m - 1);
+      renderCalendar();
+
+      const path = `${DATA_DIR}/${dateKey}.fit`;
+      document.getElementById('selectedSessionTitle').textContent = `Laster ${path}...`;
+      try {
+        const res = await fetch(path);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buf = await res.arrayBuffer();
+        const parsed = parseFitBinary(buf, `${dateKey}.fit`);
+        loadParsedSession(parsed, dateKey);
+      } catch (err) {
+        document.getElementById('selectedSessionTitle').textContent = `Feil ved lasting av ${path}`;
+        document.getElementById('selectedSessionMeta').textContent = err.message;
+      }
+    }
+
+    function loadParsedSession(parsed, labelKey) {
+      currentSession = parsed;
+      document.getElementById('selectedSessionTitle').textContent = `Økt: ${labelKey.replace(/_/g, '-')}`;
+      document.getElementById('selectedSessionMeta').textContent = `Fil: ${parsed.fileName} • ${parsed.records.length} målepunkter`;
+      document.getElementById('fileBadge').textContent = parsed.fileName;
+      recalcSession();
+    }
+
+    // =========================================================
+    // GARMIN .FIT BINÆRDEKODER
+    // =========================================================
+    function parseFitBinary(buffer, fileName) {
+      const view = new DataView(buffer);
+      const headerSize = view.getUint8(0);
+      const sig = String.fromCharCode(view.getUint8(8), view.getUint8(9), view.getUint8(10), view.getUint8(11));
+      if (sig !== '.FIT') throw new Error('Ugyldig .FIT-fil');
+
+      const dataSize = view.getUint32(4, true);
+      const endOffset = Math.min(buffer.byteLength, headerSize + dataSize);
+      let offset = headerSize;
+
+      const localDefs = {};
+      const records = [];
+      const metadata = { Filnavn: fileName };
+      let lastTimestamp = null;
+
+      const MSG_NAMES = {
+        0: 'file_id', 18: 'session', 19: 'lap', 20: 'record',
+        21: 'event', 23: 'device_info', 34: 'activity'
+      };
+
+      const FIELD_MAPS = {
+        0: { 0: 'type', 1: 'manufacturer', 2: 'product', 3: 'serial_number', 4: 'time_created' },
+        18: {
+          2: 'start_time', 5: 'sport', 6: 'sub_sport',
+          7: 'total_elapsed_time', 8: 'total_timer_time', 9: 'total_distance',
+          11: 'total_calories', 16: 'avg_heart_rate', 17: 'max_heart_rate',
+          22: 'total_ascent', 23: 'total_descent', 253: 'timestamp'
+        },
+        20: {
+          0: 'position_lat', 1: 'position_long', 2: 'altitude', 3: 'heart_rate',
+          4: 'cadence', 5: 'distance', 6: 'speed', 13: 'temperature',
+          73: 'enhanced_speed', 78: 'enhanced_altitude', 253: 'timestamp'
+        }
+      };
+
+      function readBaseValue(baseType, pos, littleEndian) {
+        const t = baseType & 0x1f;
+        switch (t) {
+          case 0: case 2: case 10: return view.getUint8(pos);
+          case 1: return view.getInt8(pos);
+          case 3: return view.getInt16(pos, littleEndian);
+          case 4: case 11: return view.getUint16(pos, littleEndian);
+          case 5: return view.getInt32(pos, littleEndian);
+          case 6: case 12: return view.getUint32(pos, littleEndian);
+          case 7: return null;
+          case 8: return view.getFloat32(pos, littleEndian);
+          case 9: return view.getFloat64(pos, littleEndian);
+          default: return null;
+        }
+      }
+
+      function isInvalid(baseType, val) {
+        const t = baseType & 0x1f;
+        if (t === 0 || t === 2) return val === 0xff;
+        if (t === 1) return val === 0x7f;
+        if (t === 3) return val === 0x7fff;
+        if (t === 4) return val === 0xffff;
+        if (t === 5) return val === 0x7fffffff;
+        if (t === 6) return val === 0xffffffff;
+        return false;
+      }
+
+      const FIT_EPOCH_MS = Date.UTC(1989, 11, 31, 0, 0, 0);
+
+      while (offset < endOffset) {
+        const header = view.getUint8(offset++);
+        if ((header & 0x80) === 0x80) {
+          const localMsgType = (header >> 5) & 0x03;
+          const timeOffset = header & 0x1f;
+          if (lastTimestamp !== null) {
+            let ts = (lastTimestamp & ~0x1f) + timeOffset;
+            if (timeOffset < (lastTimestamp & 0x1f)) ts += 32;
+            lastTimestamp = ts;
+          }
+          const def = localDefs[localMsgType];
+          if (!def) break;
+          const obj = decodeData(def, lastTimestamp);
+          if (def.globalMsg === 20) records.push(obj);
+          else collectMeta(def.globalMsg, obj);
+        } else {
+          const isDef = (header & 0x40) === 0x40;
+          const hasDev = (header & 0x20) === 0x20;
+          const localMsgType = header & 0x0f;
+
+          if (isDef) {
+            offset++;
+            const arch = view.getUint8(offset++);
+            const le = arch === 0;
+            const globalMsg = le ? view.getUint16(offset, true) : view.getUint16(offset, false);
+            offset += 2;
+            const numFields = view.getUint8(offset++);
+            const fields = [];
+            for (let i = 0; i < numFields; i++) {
+              fields.push({ num: view.getUint8(offset++), size: view.getUint8(offset++), baseType: view.getUint8(offset++) });
+            }
+            const devFields = [];
+            if (hasDev) {
+              const numDev = view.getUint8(offset++);
+              for (let i = 0; i < numDev; i++) {
+                devFields.push({ num: view.getUint8(offset++), size: view.getUint8(offset++), devIndex: view.getUint8(offset++) });
+              }
+            }
+            localDefs[localMsgType] = { le, globalMsg, fields, devFields };
+          } else {
+            const def = localDefs[localMsgType];
+            if (!def) break;
+            const obj = decodeData(def, null);
+            if (obj.rawTimestamp) lastTimestamp = obj.rawTimestamp;
+            if (def.globalMsg === 20) records.push(obj);
+            else collectMeta(def.globalMsg, obj);
+          }
+        }
+      }
+
+      function decodeData(def, compressedTs) {
+        const obj = {};
+        if (compressedTs) {
+          obj.rawTimestamp = compressedTs;
+          obj.timestamp = new Date(FIT_EPOCH_MS + compressedTs * 1000);
+        }
+        const names = FIELD_MAPS[def.globalMsg] || {};
+        for (const f of def.fields) {
+          const fname = names[f.num] || `field_${f.num}`;
+          if ((f.baseType & 0x1f) === 7) {
+            let s = '';
+            for (let i = 0; i < f.size; i++) {
+              const c = view.getUint8(offset + i);
+              if (c === 0) break;
+              s += String.fromCharCode(c);
+            }
+            if (s) obj[fname] = s;
+          } else {
+            const val = readBaseValue(f.baseType, offset, def.le);
+            if (val !== null && !isInvalid(f.baseType, val)) {
+              if (fname === 'timestamp' || fname === 'start_time' || fname === 'time_created') {
+                obj.rawTimestamp = val;
+                obj[fname] = new Date(FIT_EPOCH_MS + val * 1000);
+              } else if (fname === 'altitude' || fname === 'enhanced_altitude') {
+                obj.altitude = val / 5.0 - 500.0;
+              } else if (fname === 'speed' || fname === 'enhanced_speed') {
+                obj.speed = val / 1000.0;
+              } else if (fname === 'distance') {
+                obj.distance = val / 100.0;
+              } else if (fname === 'total_elapsed_time' || fname === 'total_timer_time') {
+                obj[fname] = +(val / 1000.0).toFixed(1);
+              } else if (fname === 'position_lat' || fname === 'position_long') {
+                obj[fname] = +(val * (180 / Math.pow(2, 31))).toFixed(6);
+              } else {
+                obj[fname] = val;
+              }
+            }
+          }
+          offset += f.size;
+        }
+        for (const df of def.devFields) offset += df.size;
+        return obj;
+      }
+
+      function collectMeta(globalMsg, obj) {
+        const prefix = MSG_NAMES[globalMsg] || `msg_${globalMsg}`;
+        for (const [k, v] of Object.entries(obj)) {
+          if (k === 'rawTimestamp') continue;
+          metadata[`${prefix}.${k}`] = v instanceof Date ? v.toLocaleString('nb-NO') : v;
+        }
+      }
+
+      return { fileName, metadata, records };
+    }
+
+    // =========================================================
+    // BEREGNING & VISUALISERING
+    // =========================================================
+    function movingAverage(arr, win) {
+      if (win <= 1) return arr.slice();
+      const half = Math.floor(win / 2);
+      return arr.map((_, idx) => {
+        let sum = 0, cnt = 0;
+        for (let j = idx - half; j <= idx + half; j++) {
+          if (j >= 0 && j < arr.length && typeof arr[j] === 'number') {
+            sum += arr[j];
+            cnt++;
+          }
+        }
+        return cnt ? sum / cnt : null;
+      });
+    }
+
+    function detectDrags(recs, smoothAlts, baseAlt, minClimb) {
+      const drags = [];
+      let inClimb = false, startIdx = 0, trough = baseAlt, peak = baseAlt;
+
+      for (let i = 0; i < smoothAlts.length; i++) {
+        const alt = smoothAlts[i];
+        if (typeof alt !== 'number') continue;
+        if (!inClimb) {
+          if (alt < trough || i === 0) trough = alt;
+          if (alt - trough >= minClimb * 0.65) {
+            inClimb = true;
+            startIdx = Math.max(0, i - 1);
+            peak = alt;
+          }
+        } else {
+          if (alt > peak) peak = alt;
+          if (peak - alt >= Math.max(2.0, minClimb * 0.5) || i === smoothAlts.length - 1) {
+            const h = peak - trough;
+            if (h >= minClimb) {
+              const slice = recs.slice(startIdx, i + 1);
+              const hrs = slice.map(r => r.heart_rate).filter(v => typeof v === 'number' && v > 0);
+              const t0 = recs[startIdx].timestamp, t1 = recs[i].timestamp;
+              drags.push({
+                start: t0 ? t0.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : `#${startIdx}`,
+                dur: (t0 && t1) ? Math.max(1, Math.round((t1 - t0) / 1000)) : slice.length,
+                height: h,
+                avgHr: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : null
+              });
+            }
+            inClimb = false;
+            trough = alt;
+            peak = alt;
+          }
+        }
+      }
+      return drags;
+    }
+
+    function recalcSession() {
+      if (!currentSession) return;
+      const minClimb = parseFloat(document.getElementById('minClimbRange').value);
+      const smoothWin = parseInt(document.getElementById('smoothWinRange').value, 10);
+      document.getElementById('minClimbVal').textContent = `${minClimb.toFixed(1)} m`;
+      document.getElementById('smoothWinVal').textContent = `${smoothWin} pkt`;
+
+      const recs = currentSession.records;
+      const rawAlts = recs.map(r => (typeof r.altitude === 'number' ? r.altitude : null));
+      const smoothAlts = movingAverage(rawAlts, smoothWin);
+      const validAlts = smoothAlts.filter(v => typeof v === 'number');
+      const minAlt = validAlts.length ? Math.min(...validAlts) : 0;
+
+      const drags = detectDrags(recs, smoothAlts, minAlt, minClimb);
+      const totalAsc = drags.reduce((a, b) => a + b.height, 0);
+      const maxDrag = drags.length ? Math.max(...drags.map(d => d.height)) : 0;
+      const avgDrag = drags.length ? totalAsc / drags.length : 0;
+      const hrs = recs.map(r => r.heart_rate).filter(v => typeof v === 'number' && v > 0);
+      const times = recs.map(r => r.timestamp).filter(t => t instanceof Date);
+
+      let spanStr = '—';
+      if (times.length >= 2) {
+        const s = Math.round((times[times.length - 1] - times[0]) / 1000);
+        spanStr = `${Math.floor(s / 60)}m ${s % 60}s`;
+      }
+
+      document.getElementById('statsGrid').innerHTML = [
+        { l: 'Drag', v: drags.length, s: `≥ ${minClimb.toFixed(1)} m` },
+        { l: 'Klatret', v: `${Math.round(totalAsc)} m`, s: 'Summert draghøyde' },
+        { l: 'Snitt / Maks drag', v: drags.length ? `${avgDrag.toFixed(1)} / ${maxDrag.toFixed(1)} m` : '—', s: 'Barometer' },
+        { l: 'Tidsrom', v: spanStr, s: times[0] ? times[0].toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : '' },
+        { l: 'Snitt / Maks puls', v: hrs.length ? `${Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length)} / ${Math.max(...hrs)}` : '—', s: hrs.length ? 'bpm' : 'Ingen puls' }
+      ].map(c => `
+        <div class="stat-card">
+          <div class="stat-label">${c.l}</div>
+          <div class="stat-value">${c.v}</div>
+          <div class="stat-sub">${c.s}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('dragCountBadge').textContent = `${drags.length} drag`;
+      document.getElementById('dragsTableBody').innerHTML = drags.length
+        ? drags.map((d, i) => `
+          <tr>
+            <td><strong>#${i + 1}</strong></td>
+            <td>${d.start}</td>
+            <td>${d.dur} s</td>
+            <td><strong>${d.height.toFixed(1)} m</strong></td>
+            <td>${d.avgHr ? d.avgHr + ' bpm' : '—'}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="5" style="color:var(--muted)">Ingen drag funnet med valgt grense.</td></tr>`;
+
+      document.getElementById('metaTableBody').innerHTML = Object.entries(currentSession.metadata).map(([k, v]) => `
+        <tr><td style="color:var(--muted)">${k}</td><td>${v}</td></tr>
+      `).join('');
+
+      renderRawTable(recs);
+      renderChart(smoothAlts);
+    }
+
+    function renderChart(preSmooth) {
+      if (!currentSession) return;
+      const recs = currentSession.records;
+      const ctx = document.getElementById('sessionChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      const useRel = document.getElementById('relativeAltToggle').checked;
+      const smooth = document.getElementById('smoothToggle').checked;
+      const smoothWin = parseInt(document.getElementById('smoothWinRange').value, 10);
+
+      const rawAlts = recs.map(r => (typeof r.altitude === 'number' ? r.altitude : null));
+      const alts = preSmooth || movingAverage(rawAlts, smoothWin);
+      const valid = alts.filter(v => typeof v === 'number');
+      const minAlt = valid.length ? Math.min(...valid) : 0;
+
+      const labels = recs.map((r, i) => r.timestamp instanceof Date
+        ? r.timestamp.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : `#${i + 1}`);
+
+      const altData = alts.map(v => typeof v === 'number' ? +(useRel ? v - minAlt : v).toFixed(2) : null);
+      const hrData = recs.map(r => typeof r.heart_rate === 'number' ? r.heart_rate : null);
+      const hasHr = hrData.some(v => v !== null);
+
+      const datasets = [{
+        label: useRel ? 'Høyde over start (m)' : 'Høyde (moh)',
+        data: altData,
+        borderColor: '#38bdf8',
+        backgroundColor: 'rgba(56, 189, 248, 0.16)',
+        fill: true,
+        tension: smooth ? 0.35 : 0,
+        pointRadius: 0,
+        borderWidth: 2,
+        yAxisID: 'y'
+      }];
+
+      if (hasHr) {
+        datasets.push({
+          label: 'Puls (bpm)',
+          data: hrData,
+          borderColor: '#f43f5e',
+          tension: smooth ? 0.35 : 0,
+          pointRadius: 0,
+          borderWidth: 1.8,
+          yAxisID: 'y1'
+        });
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#f8fafc' } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 12 }, grid: { color: 'rgba(51,65,85,0.4)' } },
+            y: { type: 'linear', position: 'left', ticks: { color: '#38bdf8' }, grid: { color: 'rgba(51,65,85,0.4)' } },
+            y1: { type: 'linear', position: 'right', display: hasHr, ticks: { color: '#f43f5e' }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+    }
+
+    function renderRawTable(recs) {
+      const head = document.getElementById('rawTableHead');
+      const body = document.getElementById('rawTableBody');
+      if (!recs.length) {
+        head.innerHTML = '';
+        body.innerHTML = `<tr><td style="color:var(--muted)">Ingen målepunkter.</td></tr>`;
+        return;
+      }
+      const keys = Array.from(new Set(recs.flatMap(r => Object.keys(r)))).filter(k => k !== 'rawTimestamp');
+      head.innerHTML = `<tr>${keys.map(k => `<th>${k}</th>`).join('')}</tr>`;
+      body.innerHTML = recs.slice(0, 400).map(r => `
+        <tr>${keys.map(k => {
+          let v = r[k];
+          if (v instanceof Date) v = v.toLocaleTimeString('nb-NO');
+          else if (typeof v === 'number') v = Number.isInteger(v) ? v : v.toFixed(2);
+          return `<td>${v ?? '—'}</td>`;
+        }).join('')}</tr>
+      `).join('');
+    }
+
+    function downloadCSV() {
+      if (!currentSession?.records?.length) return;
+      const recs = currentSession.records;
+      const keys = Array.from(new Set(recs.flatMap(r => Object.keys(r)))).filter(k => k !== 'rawTimestamp');
+      const csv = [
+        keys.join(','),
+        ...recs.map(r => keys.map(k => {
+          const v = r[k];
+          return v instanceof Date ? v.toISOString() : (v ?? '');
+        }).join(','))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = currentSession.fileName.replace(/\.fit$/i, '') + '.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
