@@ -584,7 +584,10 @@ td,th { border-bottom:1px solid #e8e8e3; }
               <option value="profile" selected>Høyde & puls (profil)</option>
               <option value="drags_bar">Drag-for-drag (høyde per drag)</option>
               <option value="drags_hist">Drag-fordeling (høydebånd)</option>
-              <option value="heart_rate">Puls gjennom økten</option>
+              <option value="heart_rate">Puls – linje</option>
+              <option value="heart_rate_area">Puls – areal</option>
+              <option value="heart_rate_smooth">Puls – glattet kurve</option>
+              <option value="heart_rate_hist">Pulsfordeling</option>
               <option value="drag_duration">Varighet per drag</option>
               <option value="drag_pulse">Høyde mot puls</option>
             </select>
@@ -679,7 +682,10 @@ td,th { border-bottom:1px solid #e8e8e3; }
               <option value="profile" selected>Høyde & puls</option>
               <option value="drags_bar">Drag-for-drag</option>
               <option value="drags_hist">Drag-fordeling</option>
-              <option value="heart_rate">Puls gjennom økten</option>
+              <option value="heart_rate">Puls – linje</option>
+              <option value="heart_rate_area">Puls – areal</option>
+              <option value="heart_rate_smooth">Puls – glattet kurve</option>
+              <option value="heart_rate_hist">Pulsfordeling</option>
               <option value="drag_duration">Varighet per drag</option>
               <option value="drag_pulse">Høyde mot puls</option>
             </select>
@@ -1422,15 +1428,15 @@ td,th { border-bottom:1px solid #e8e8e3; }
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#f8fafc' } } },
+          plugins: { legend: { labels: { color: '#303030' }, onClick: () => {} } },
           scales: {
-            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } },
+            x: { ticks: { color: '#666' }, grid: { color: 'rgba(0,0,0,.07)' } },
             y: {
               type: 'linear',
               position: 'left',
               beginAtZero: true,
               ticks: { color: '#38bdf8' },
-              grid: { color: 'rgba(51,65,85,0.35)' }
+              grid: { color: 'rgba(0,0,0,.07)' }
             },
             y1: {
               type: 'linear',
@@ -1448,7 +1454,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
       return {
         responsive: true, maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { labels: { color: '#303030', usePointStyle: true } } },
+        plugins: { legend: { labels: { color: '#303030', usePointStyle: true }, onClick: () => {} } },
         scales: {
           x: { ticks: { color: '#777', maxTicksLimit: 12 }, grid: { color: 'rgba(0,0,0,.06)' } },
           y: { beginAtZero: true, ticks: { color: '#555' }, grid: { color: 'rgba(0,0,0,.07)' } },
@@ -1494,13 +1500,54 @@ td,th { border-bottom:1px solid #e8e8e3; }
         sessionChartInstance = null;
       }
 
-      if (mode === 'heart_rate') {
+      if (['heart_rate', 'heart_rate_area', 'heart_rate_smooth', 'heart_rate_hist'].includes(mode)) {
         const recs = currentSession.records || [];
         const points = recs.filter(r => typeof r.heart_rate === 'number' && r.heart_rate > 0);
+        if (!points.length) {
+          sessionChartInstance = new Chart(ctx, { type: 'line', data: { labels: [], datasets: [] }, options: chartOptions() });
+          return;
+        }
+        const pulseValues = points.map(r => r.heart_rate);
+        const labels = points.map(r => r.timestamp instanceof Date
+          ? r.timestamp.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })
+          : '');
+        if (mode === 'heart_rate_hist') {
+          const min = Math.floor(Math.min(...pulseValues) / 10) * 10;
+          const max = Math.ceil(Math.max(...pulseValues) / 10) * 10;
+          const bins = [];
+          for (let b = min; b <= max; b += 10) bins.push({ label: `${b}–${b + 9}`, count: 0 });
+          pulseValues.forEach(v => {
+            const idx = Math.min(bins.length - 1, Math.floor((v - min) / 10));
+            if (idx >= 0) bins[idx].count++;
+          });
+          sessionChartInstance = new Chart(ctx, { type: 'bar', data: {
+            labels: bins.map(b => b.label),
+            datasets: [{ label: 'Målinger', data: bins.map(b => b.count), backgroundColor: 'rgba(182,93,104,.48)', borderColor: '#a94f5b', borderWidth: 1.5 }]
+          }, options: { ...chartOptions(), scales: {
+            x: { title: { display: true, text: 'Puls (bpm)', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.06)' } },
+            y: { beginAtZero: true, title: { display: true, text: 'Antall målinger', color: '#555' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.06)' } }
+          } } });
+          return;
+        }
+        const smoothWin = parseInt(document.getElementById('smoothWinRange').value, 10) || 3;
+        const smoothed = movingAverage(pulseValues, smoothWin);
+        const useSmooth = mode === 'heart_rate_smooth';
         sessionChartInstance = new Chart(ctx, { type: 'line', data: {
-          labels: points.map(r => r.timestamp instanceof Date ? r.timestamp.toLocaleTimeString('nb-NO', {hour:'2-digit',minute:'2-digit'}) : ''),
-          datasets: [{ label: 'Puls (bpm)', data: points.map(r => r.heart_rate), borderColor: '#b65d68', backgroundColor: 'rgba(182,93,104,.12)', fill: true, pointRadius: 0, tension: .25 }]
-        }, options: chartOptions() });
+          labels,
+          datasets: [{
+            label: useSmooth ? 'Puls – glattet (bpm)' : 'Puls (bpm)',
+            data: useSmooth ? smoothed : pulseValues,
+            borderColor: '#b65d68',
+            backgroundColor: 'rgba(182,93,104,.16)',
+            fill: mode === 'heart_rate_area',
+            pointRadius: 0,
+            borderWidth: 2,
+            tension: mode === 'heart_rate_smooth' ? .35 : 0
+          }]
+        }, options: { ...chartOptions(), interaction: { mode: 'index', intersect: false }, scales: {
+          x: { ticks: { color: '#777', maxTicksLimit: 12 }, grid: { color: 'rgba(0,0,0,.06)' } },
+          y: { title: { display: true, text: 'Puls (slag/min)', color: '#a94f5b' }, ticks: { color: '#777' }, grid: { color: 'rgba(0,0,0,.06)' } }
+        } } });
         return;
       }
       if (mode === 'drag_duration') {
@@ -1538,7 +1585,7 @@ td,th { border-bottom:1px solid #e8e8e3; }
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: { labels: { color: '#f8fafc' } },
+              legend: { labels: { color: '#303030' }, onClick: () => {} },
               tooltip: {
                 callbacks: {
                   afterLabel: (item) => {
@@ -1549,8 +1596,8 @@ td,th { border-bottom:1px solid #e8e8e3; }
               }
             },
             scales: {
-              x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } },
-              y: { beginAtZero: true, ticks: { color: '#10b981' }, grid: { color: 'rgba(51,65,85,0.35)' } }
+              x: { ticks: { color: '#666' }, grid: { color: 'rgba(0,0,0,.07)' } },
+              y: { beginAtZero: true, ticks: { color: '#10b981' }, grid: { color: 'rgba(0,0,0,.07)' } }
             }
           }
         });
@@ -1586,71 +1633,66 @@ td,th { border-bottom:1px solid #e8e8e3; }
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: '#f8fafc' } } },
+            plugins: { legend: { labels: { color: '#303030' }, onClick: () => {} } },
             scales: {
-              x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51,65,85,0.35)' } },
-              y: { beginAtZero: true, ticks: { color: '#f59e0b', stepSize: 1 }, grid: { color: 'rgba(51,65,85,0.35)' } }
+              x: { ticks: { color: '#666' }, grid: { color: 'rgba(0,0,0,.07)' } },
+              y: { beginAtZero: true, ticks: { color: '#f59e0b', stepSize: 1 }, grid: { color: 'rgba(0,0,0,.07)' } }
             }
           }
         });
         return;
       }
 
-      // Standard: Høyde & puls (profil)
+      // Høydevisninger: profil, relativ høyde, moh og areal.
       const recs = currentSession.records;
-      const useRel = document.getElementById('relativeAltToggle').checked;
+      const checkboxRelative = document.getElementById('relativeAltToggle').checked;
       const smooth = document.getElementById('smoothToggle').checked;
       const smoothWin = parseInt(document.getElementById('smoothWinRange').value, 10);
-
       const rawAlts = recs.map(r => (typeof r.altitude === 'number' ? r.altitude : null));
       const alts = currentSessionMetrics.smoothAlts || movingAverage(rawAlts, smoothWin);
       const valid = alts.filter(v => typeof v === 'number');
       const minAlt = valid.length ? Math.min(...valid) : 0;
-
       const labels = recs.map((r, i) => r.timestamp instanceof Date
-        ? r.timestamp.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        ? r.timestamp.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })
         : `#${i + 1}`);
-
-      const altData = alts.map(v => typeof v === 'number' ? +(useRel ? v - minAlt : v).toFixed(2) : null);
+      const forceRelative = mode === 'altitude_rel';
+      const forceAbsolute = mode === 'altitude_abs';
+      const useRel = forceRelative || (!forceAbsolute && checkboxRelative);
+      const heightOnly = mode === 'altitude_rel' || mode === 'altitude_abs' || mode === 'altitude_area';
+      const altitudeData = alts.map(v => typeof v === 'number' ? +(useRel ? v - minAlt : v).toFixed(2) : null);
       const hrData = recs.map(r => typeof r.heart_rate === 'number' ? r.heart_rate : null);
       const hasHr = hrData.some(v => v !== null);
-
+      const heightLabel = useRel ? 'Høyde over start (m)' : 'Høyde (moh)';
+      const areaMode = mode === 'altitude_area';
       const datasets = [{
-        label: useRel ? 'Høyde over start (m)' : 'Høyde (moh)',
-        data: altData,
-        borderColor: '#38bdf8',
-        backgroundColor: 'rgba(56, 189, 248, 0.16)',
-        fill: true,
+        label: heightLabel,
+        data: altitudeData,
+        borderColor: '#3f6f93',
+        backgroundColor: 'rgba(63, 111, 147, 0.20)',
+        fill: areaMode || mode === 'profile',
         tension: smooth ? 0.35 : 0,
         pointRadius: 0,
-        borderWidth: 2,
+        borderWidth: 2.2,
         yAxisID: 'y'
       }];
-
-      if (hasHr) {
+      if (!heightOnly && hasHr) {
         datasets.push({
-          label: 'Puls (bpm)',
-          data: hrData,
-          borderColor: '#f43f5e',
-          tension: smooth ? 0.35 : 0,
-          pointRadius: 0,
-          borderWidth: 1.8,
-          yAxisID: 'y1'
+          label: 'Puls (bpm)', data: hrData,
+          borderColor: '#b65d68', backgroundColor: 'rgba(182,93,104,.10)',
+          tension: smooth ? 0.35 : 0, pointRadius: 0, borderWidth: 1.8,
+          yAxisID: 'y1', fill: false
         });
       }
-
       sessionChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: { labels, datasets },
+        type: 'line', data: { labels, datasets },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
+          responsive: true, maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { labels: { color: '#f8fafc' } } },
+          plugins: { legend: { labels: { color: '#303030', usePointStyle: true }, onClick: () => {} } },
           scales: {
-            x: { ticks: { color: '#94a3b8', maxTicksLimit: 12 }, grid: { color: 'rgba(51,65,85,0.4)' } },
-            y: { type: 'linear', position: 'left', ticks: { color: '#38bdf8' }, grid: { color: 'rgba(51,65,85,0.4)' } },
-            y1: { type: 'linear', position: 'right', display: hasHr, ticks: { color: '#f43f5e' }, grid: { drawOnChartArea: false } }
+            x: { ticks: { color: '#666', maxTicksLimit: 12 }, grid: { color: 'rgba(0,0,0,.06)' } },
+            y: { type: 'linear', position: 'left', beginAtZero: useRel, ticks: { color: '#3f6f93' }, grid: { color: 'rgba(0,0,0,.07)' }, title: { display: true, text: useRel ? 'Høyde over start (m)' : 'Høyde (moh)', color: '#3f6f93' } },
+            y1: { type: 'linear', position: 'right', display: !heightOnly && hasHr, ticks: { color: '#b65d68' }, grid: { drawOnChartArea: false }, title: { display: !heightOnly && hasHr, text: 'Puls (bpm)', color: '#b65d68' } }
           }
         }
       });
