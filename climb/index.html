@@ -288,7 +288,6 @@
       width: 100%;
     }
 
-    /* Minimalistisk klatrevegg-container */
     .wall-wrap {
       position: relative;
       width: 100%;
@@ -379,7 +378,6 @@
       animation: holdPulse 0.45s ease-out;
     }
 
-    /* BANANA 3 AI KLATREPLAKAT STUDIO */
     .banana-studio {
       background: #fafaf8;
       border: 1px solid #deded9;
@@ -701,7 +699,6 @@
       </div>
     </header>
 
-    <!-- MENY FOR Å VELGE VISUALISERING (BÅDE TOTALT OG PER ØKT) -->
     <details class="menu-box">
       <summary>
         <span>Visualiseringsmeny (total & enkeltøkt)</span>
@@ -741,7 +738,6 @@
       </div>
     </details>
 
-    <!-- TOTALOVERSIKT BASERT PÅ ALL DATA -->
     <section class="panel">
       <div class="total-header">
         <div>
@@ -792,7 +788,6 @@
       </details>
     </section>
 
-    <!-- KALENDER + VALGT ØKT -->
     <div class="layout-top">
       <div class="panel" style="margin-bottom:0;">
         <div class="cal-header">
@@ -850,7 +845,6 @@
 
           <div class="grid-stats" id="statsGrid"></div>
 
-          <!-- STANDARDVISNING: MINIMALISTISK KLATREVEGG MED SANNTIDS-AVSPILLING -->
           <div id="climbingWallContainer" class="wall-wrap">
             <div class="wall-toolbar">
               <span style="font-size:0.76rem; color:var(--muted);">Interaktiv klatrevegg basert på barometerdata</span>
@@ -884,12 +878,10 @@
             </div>
           </div>
 
-          <!-- ALTERNATIV VISNING: GRAF FRA .FIT-FIL -->
           <div id="sessionChartContainer" class="chart-wrap hidden">
             <canvas id="sessionChart"></canvas>
           </div>
 
-          <!-- BANANA 3 (NANO BANANA) AI-KLATREPLAKAT STUDIO -->
           <div id="bananaStudioBox" class="banana-studio">
             <div class="banana-header">
               <div>
@@ -949,7 +941,6 @@
       </details>
     </div>
 
-    <!-- LUKKEDE MENYER FOR DETALJDATA -->
     <details class="menu-box">
       <summary>
         <span>Registrerte stigninger <span class="badge" id="dragCountBadge" style="margin-left:8px;">0 stigninger</span></span>
@@ -1020,6 +1011,7 @@
 
   <script>
     const DATA_DIR = 'data';
+    window.BANANA_PROXY_URL = 'https://banana-proxy.lars-e3d.workers.dev';
     const availableDates = new Set();
     const checkedMonths = new Set();
     const sessionsCache = new Map();
@@ -1030,7 +1022,6 @@
     let sessionChartInstance = null;
     let totalChartInstance = null;
 
-    // Banana 3 bildegenerering state
     let bananaRefBase64 = null;
     let bananaRefMime = null;
     let lastGeneratedBananaDataUrl = null;
@@ -1229,9 +1220,6 @@
       document.getElementById('fileBadge').textContent = parsed.fileName;
     }
 
-    /* =========================================================================
-       BANANA 3 (NANO BANANA) – BILDEGENERERING & STILOVERFØRING
-       ========================================================================= */
     function handleBananaRefUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -1344,7 +1332,10 @@
         throw new Error('Ingen API-nøkkel eller proxy konfigurert');
       }
 
-      const endpoint = proxyUrl || `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const endpoint = proxyUrl
+        ? proxyUrl
+        : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
+
       const parts = [{ text: prompt }];
       if (refBase64 && refMime) {
         parts.push({
@@ -1501,9 +1492,6 @@
       a.click();
     }
 
-    /* =========================================================================
-       INTERAKTIV SANNTIDS-AVSPILLING AV KLATREVEGGEN (MED SUBTIL LYD)
-       ========================================================================= */
     function playClimbingWall() {
       const host = document.getElementById('climbingWallSvgHost');
       const holds = Array.from(host.querySelectorAll('.wall-hold'));
@@ -1553,9 +1541,6 @@
       }, 160);
     }
 
-    /* =========================================================================
-       FIT PARSER & BEREGNINGER
-       ========================================================================= */
     function parseFitBinary(buffer, fileName) {
       const view = new DataView(buffer);
       const headerSize = view.getUint8(0);
