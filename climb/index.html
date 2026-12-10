@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Redpoint Klatrelogg – Totaloversikt, Kalender & AI Topo</title>
+  <title>Redpoint Klatrelogg – Totaloversikt, Kalender &amp; Statistikk</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -378,7 +378,7 @@
       animation: holdPulse 0.45s ease-out;
     }
 
-    .banana-studio {
+    .stats-matrix-box {
       background: #fafaf8;
       border: 1px solid #deded9;
       border-radius: 2px;
@@ -386,7 +386,7 @@
       margin-top: 14px;
     }
 
-    .banana-header {
+    .stats-matrix-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -397,7 +397,7 @@
       padding-bottom: 10px;
     }
 
-    .banana-badge {
+    .stats-badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -410,79 +410,53 @@
       border-radius: 2px;
     }
 
-    .banana-controls {
+    .stats-subgrid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
     }
 
-    .banana-field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+    .stats-mini-card {
+      background: #fff;
+      border: 1px solid #e4e4df;
+      border-radius: 2px;
+      padding: 12px;
     }
 
-    .banana-field label {
-      font-size: 0.72rem;
+    .stats-mini-title {
+      font-size: 0.78rem;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
-      font-weight: 600;
+      margin-bottom: 8px;
     }
 
-    .banana-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 12px;
+    .bar-row {
+      margin-bottom: 8px;
     }
 
-    .banana-stage {
-      position: relative;
-      background: #fff;
-      border: 1px solid #e4e4df;
-      min-height: 280px;
+    .bar-row-meta {
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      text-align: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      margin-bottom: 3px;
+    }
+
+    .bar-track {
+      height: 7px;
+      background: #ecece7;
+      border-radius: 1px;
       overflow: hidden;
     }
 
-    .banana-stage img {
-      max-width: 100%;
-      max-height: 520px;
-      border-radius: 2px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-      display: block;
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 1px;
+      transition: width 0.25s ease;
     }
-
-    .banana-ref-preview {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.76rem;
-      color: var(--accent);
-      background: #edf3f7;
-      padding: 4px 9px;
-      border-radius: 2px;
-    }
-
-    .spinner {
-      width: 24px;
-      height: 24px;
-      border: 2px solid #deded9;
-      border-top-color: #111;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin: 0 auto 10px;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
 
     .heatmap-wrap {
       padding: 12px;
@@ -690,7 +664,7 @@
     <header>
       <div>
         <h1>Redpoint Klatrelogg</h1>
-        <div class="subtitle">Totaloversikt, kalender og AI-klatreplakat for <code>climb/data/YYYY_MM_DD.fit</code></div>
+        <div class="subtitle">Totaloversikt, kalender og øktstatistikk for <code>climb/data/YYYY_MM_DD.fit</code></div>
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <span id="scanStatus" class="status-msg">Laster økter...</span>
@@ -701,7 +675,7 @@
 
     <details class="menu-box">
       <summary>
-        <span>Visualiseringsmeny (total & enkeltøkt)</span>
+        <span>Visualiseringsmeny (total &amp; enkeltøkt)</span>
         <span class="chev">&#9654;</span>
       </summary>
       <div class="menu-content">
@@ -721,9 +695,8 @@
           <div class="picker-card">
             <span>Valgt økt – visning</span>
             <select id="sessionVizSelect" onchange="renderSessionViz()">
-              <option value="climbing_wall" selected>Klatrevegg (interaktiv + AI-plakat)</option>
-              <option value="ai_poster">AI Klatreplakat (Banana 3 kunstverk)</option>
-              <option value="profile">Høyde & puls (profil)</option>
+              <option value="climbing_wall" selected>Klatrevegg (interaktiv)</option>
+              <option value="profile">Høyde &amp; puls (profil)</option>
               <option value="drags_bar">Stigning for stigning (høyde)</option>
               <option value="drags_hist">Fordeling av stigninger (høydebånd)</option>
               <option value="heart_rate">Puls – linje</option>
@@ -802,7 +775,7 @@
 
       <details class="session-details" id="sessionDetails" open>
         <summary>
-          <span>Enkelt økt – visualisering & AI-plakat</span>
+          <span>Enkelt økt – visualisering &amp; statistikk</span>
           <span class="chev">&#9654;</span>
         </summary>
         <div class="panel session-detail-panel" style="margin-bottom:0;">
@@ -818,9 +791,8 @@
             <label>
               Visning:
               <select id="sessionVizQuickSelect" onchange="syncSessionVizFromQuick(this.value)">
-                <option value="climbing_wall" selected>Klatrevegg (tak + AI)</option>
-                <option value="ai_poster">AI Klatreplakat (Banana 3)</option>
-                <option value="profile">Høyde & puls (graf)</option>
+                <option value="climbing_wall" selected>Klatrevegg (interaktiv)</option>
+                <option value="profile">Høyde &amp; puls (graf)</option>
                 <option value="drags_bar">Stigning for stigning</option>
                 <option value="drags_hist">Fordeling av stigninger</option>
                 <option value="heart_rate">Puls – linje</option>
@@ -850,7 +822,7 @@
               <span style="font-size:0.76rem; color:var(--muted);">Interaktiv klatrevegg basert på barometerdata</span>
               <div style="display:flex; gap:6px; align-items:center;">
                 <button class="btn btn-secondary btn-sm" id="playWallBtn" onclick="playClimbingWall()">&#9654; Spill av økten</button>
-                <button class="btn btn-sm" onclick="scrollToBananaStudio()">&#10024; Lag AI-plakat</button>
+                <button class="btn btn-sm" onclick="scrollToSessionAnalytics()">&#8595; Øktstatistikk</button>
               </div>
             </div>
             <div id="wallTooltip" class="wall-tooltip"></div>
@@ -882,60 +854,25 @@
             <canvas id="sessionChart"></canvas>
           </div>
 
-          <div id="bananaStudioBox" class="banana-studio">
-            <div class="banana-header">
+          <div id="sessionAnalyticsBox" class="stats-matrix-box">
+            <div class="stats-matrix-header">
               <div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                  <span class="banana-badge">Banana 3 · Topo Art</span>
-                  <strong style="font-size:0.95rem; font-weight:400;">AI Klatreplakat & Stiloverføring</strong>
+                  <span class="stats-badge">Øktanalyse</span>
+                  <strong style="font-size:0.95rem; font-weight:400;">Fordeling, intensitet og vertikalt tempo</strong>
                 </div>
                 <div class="subtitle" style="font-size:0.78rem; margin-top:2px;">
-                  Generer et unikt galleritrykk av økten, eller last opp et bilde av klatreveggen/fjellet for å tegne rutene inn i motivet.
+                  Beregnet direkte fra stigninger, varighet, høydemeter og puls i valgt .fit-økt.
                 </div>
               </div>
-            </div>
-
-            <div class="banana-controls">
-              <div class="banana-field">
-                <label for="bananaStyleSelect">Kunstnerisk stil</label>
-                <select id="bananaStyleSelect">
-                  <option value="nordic_minimal" selected>Nordisk minimalistisk galleritrykk (Jost/Japandi)</option>
-                  <option value="swiss_topo">Sveitsisk topografisk kart & høydekoter</option>
-                  <option value="japanese_woodblock">Japansk tresnitt (Ukiyo-e fjellvegg)</option>
-                  <option value="blueprint_arch">Arkitektonisk blåkopi / teknisk veggskisse</option>
-                  <option value="risograph_chalk">Risografi-trykk med kalkstøv-tekstur</option>
-                </select>
-              </div>
-              <div class="banana-field">
-                <label for="bananaVenueInput">Sted / Veggnamn (valgfritt)</label>
-                <input type="text" id="bananaVenueInput" placeholder="f.eks. Valhall Tromsø, Ersfjorden..." />
-              </div>
-              <div class="banana-field">
-                <label for="bananaAspectSelect">Format</label>
-                <select id="bananaAspectSelect">
-                  <option value="3:4" selected>3:4 (Plakat / Stående)</option>
-                  <option value="1:1">1:1 (Kvadratisk / Instagram)</option>
-                  <option value="16:9">16:9 (Bredformat)</option>
-                </select>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" id="analyticsModeBtn" onclick="toggleAnalyticsFocus()">Vis høydebånd / puls-soner</button>
               </div>
             </div>
 
-            <div class="banana-actions">
-              <button class="btn" id="generateBananaBtn" onclick="generateBananaPoster()">&#10024; Generer AI-klatreplakat</button>
-              <button class="btn btn-secondary" onclick="document.getElementById('bananaRefInput').click()">&#128247; Last opp vegg-/fjellbilde (stiloverføring)</button>
-              <input type="file" id="bananaRefInput" accept="image/*" style="display:none" onchange="handleBananaRefUpload(event)" />
-              <button class="btn btn-secondary hidden" id="downloadBananaBtn" onclick="downloadBananaImage()">&#8595; Last ned PNG</button>
-              <span id="bananaRefBadge" class="banana-ref-preview hidden">
-                <span id="bananaRefName">Bilde valgt</span>
-                <button type="button" onclick="clearBananaRef()" style="background:none; border:none; cursor:pointer; font-weight:bold; color:#111;">&times;</button>
-              </span>
-            </div>
+            <div class="grid-stats" id="analyticsKpiGrid" style="margin-bottom:0;"></div>
 
-            <div class="banana-stage" id="bananaStage">
-              <div style="color:var(--muted); font-size:0.84rem; max-width:440px;">
-                Trykk <strong>«Generer AI-klatreplakat»</strong> for å la Banana 3 omsette øktens stigninger, høydeprofil og puls til et skreddersydd kunstverk.
-              </div>
-            </div>
+            <div class="stats-subgrid" id="analyticsBreakdownGrid"></div>
           </div>
         </div>
       </details>
@@ -955,11 +892,12 @@
                 <th>Start</th>
                 <th>Varighet</th>
                 <th>Høyde</th>
+                <th>Vertikalt tempo</th>
                 <th>Snittpuls</th>
               </tr>
             </thead>
             <tbody id="dragsTableBody">
-              <tr><td colspan="5" style="color:var(--muted)">Ingen økt valgt.</td></tr>
+              <tr><td colspan="6" style="color:var(--muted)">Ingen økt valgt.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1011,7 +949,6 @@
 
   <script>
     const DATA_DIR = 'data';
-    window.BANANA_PROXY_URL = 'https://banana-proxy.lars-e3d.workers.dev';
     const availableDates = new Set();
     const checkedMonths = new Set();
     const sessionsCache = new Map();
@@ -1021,11 +958,8 @@
     let currentSessionMetrics = null;
     let sessionChartInstance = null;
     let totalChartInstance = null;
-
-    let bananaRefBase64 = null;
-    let bananaRefMime = null;
-    let lastGeneratedBananaDataUrl = null;
     let wallAnimationTimer = null;
+    let showPulseZonesInAnalytics = false;
 
     document.getElementById('prevMonthBtn').addEventListener('click', async () => {
       currentCalDate = new Date(currentCalDate.getFullYear(), currentCalDate.getMonth() - 1, 1);
@@ -1064,8 +998,18 @@
       renderSessionViz();
     }
 
-    function scrollToBananaStudio() {
-      document.getElementById('bananaStudioBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    function scrollToSessionAnalytics() {
+      document.getElementById('sessionAnalyticsBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function toggleAnalyticsFocus() {
+      showPulseZonesInAnalytics = !showPulseZonesInAnalytics;
+      document.getElementById('analyticsModeBtn').textContent = showPulseZonesInAnalytics
+        ? 'Vis høydebånd & stigningsfordeling'
+        : 'Vis høydebånd / puls-soner';
+      if (currentSession && currentSessionMetrics) {
+        renderSessionAnalytics(currentSession, currentSessionMetrics);
+      }
     }
 
     init();
@@ -1218,278 +1162,6 @@
       document.getElementById('selectedSessionTitle').textContent = `Økt: ${labelKey.replace(/_/g, '-')}`;
       document.getElementById('selectedSessionMeta').textContent = `Fil: climb/data/${parsed.fileName} • ${parsed.records.length} målepunkter`;
       document.getElementById('fileBadge').textContent = parsed.fileName;
-    }
-
-    function handleBananaRefUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const res = reader.result;
-        const match = String(res).match(/^data:([^;]+);base64,(.+)$/);
-        if (match) {
-          bananaRefMime = match[1];
-          bananaRefBase64 = match[2];
-          document.getElementById('bananaRefName').textContent = file.name.slice(0, 22);
-          document.getElementById('bananaRefBadge').classList.remove('hidden');
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearBananaRef() {
-      bananaRefBase64 = null;
-      bananaRefMime = null;
-      document.getElementById('bananaRefInput').value = '';
-      document.getElementById('bananaRefBadge').classList.add('hidden');
-    }
-
-    function buildBananaPrompt() {
-      const styleKey = document.getElementById('bananaStyleSelect').value;
-      const venue = document.getElementById('bananaVenueInput').value.trim();
-
-      const m = currentSessionMetrics;
-      const numRoutes = m?.drags?.length || 6;
-      const totalMeters = m ? Math.round(m.totalAsc) : 65;
-      const maxRoute = m?.maxDrag ? m.maxDrag.toFixed(1) : '12.0';
-      const avgHr = m?.avgHr ? `${m.avgHr} bpm` : 'moderate pulse';
-
-      const styleDescriptions = {
-        nordic_minimal: 'Scandinavian minimalist architectural gallery poster on warm off-white cotton paper (#fafaf8), clean geometric climbing wall panels, refined vector-like holds in muted sage green (#5f7f3b), slate blue (#3f6f93), warm ochre (#a7864d), and dusty crimson (#b65d68), hairline route paths, generous negative space, crisp editorial museum print aesthetic',
-        swiss_topo: 'Swiss international typographic style topographic climbing map poster, fine contour elevation lines, clean grid alignment, muted alpine slate and terracotta accents on archival cream paper, Bauhaus precision',
-        japanese_woodblock: 'Modern Japanese woodblock print (Shin-hanga) interpretation of a steep vertical granite climbing cliff, subtle indigo and moss green mineral pigments, delicate gold kintsugi-style route lines ascending the rock face, textured washi paper grain',
-        blueprint_arch: 'Architectural cyanotype blueprint technical elevation drawing of a climbing wall, crisp white and pale ice-blue drafting lines on deep Prussian blue paper (#1e3a52), numbered route pitches, elevation scale ticks, minimalist engineering aesthetic',
-        risograph_chalk: 'Two-color risograph art print on heavy textured paper, expressive chalk-dust textures, bold geometric climbing holds in cobalt blue and vermilion red with subtle overprint grain, contemporary outdoor zine aesthetic'
-      };
-
-      const styleDesc = styleDescriptions[styleKey] || styleDescriptions.nordic_minimal;
-      const routeSummary = m?.drags?.length
-        ? m.drags.slice(0, 12).map((d, i) => `Route ${i + 1}: ${d.height.toFixed(1)}m (${d.avgHr ? d.avgHr + 'bpm' : 'steady'})`).join(', ')
-        : `${numRoutes} ascending vertical climbing lines reaching ${maxRoute}m`;
-
-      const placeText = venue ? `inspired by ${venue}` : 'inspired by Nordic alpine indoor and outdoor rock walls';
-
-      if (bananaRefBase64) {
-        return `Transform this uploaded photo of a climbing wall or mountain ${placeText} into a ${styleDesc}. Overlay ${numRoutes} distinct, elegant minimalist climbing route lines ascending the wall/face corresponding to actual recorded climbs (${routeSummary}; total vertical ${totalMeters}m, max pitch ${maxRoute}m, intensity ${avgHr}). Place small sculptural climbing holds (jugs, crimps, slopers, volumes) along each ascending line, using warm crimson accents where intensity is highest. Keep the underlying rock/wall structure recognizable while elevating it into a clean, framed gallery art print without messy text or watermarks.`;
-      }
-
-      return `Create a vertical minimalist climbing route art poster (${placeText}) in the style of: ${styleDesc}. Depict ${numRoutes} distinct vertical climbing lines ascending a geometric wall from a baseline up to varying heights (${routeSummary}), representing ${totalMeters} meters climbed with a peak pitch of ${maxRoute} meters and ${avgHr} heart rate intensity. Each route line connects sculpted minimalist climbing holds (round slopers, narrow crimps, ergonomic jugs, and triangular volumes) in sage green, slate blue, ochre, and crimson accents. Subtle horizontal elevation markers on the left margin. Clean gallery composition, no cluttered paragraphs or illegible text.`;
-    }
-
-    async function generateBananaPoster() {
-      const stage = document.getElementById('bananaStage');
-      const btn = document.getElementById('generateBananaBtn');
-      const dlBtn = document.getElementById('downloadBananaBtn');
-      const aspectRatio = document.getElementById('bananaAspectSelect').value;
-
-      btn.disabled = true;
-      dlBtn.classList.add('hidden');
-
-      const modeLabel = bananaRefBase64 ? 'Stiloverføring (Bilde → Topo-kunst)' : 'Genererer AI-klatreplakat (Banana 3)';
-      stage.innerHTML = `
-        <div style="padding:28px 12px;">
-          <div class="spinner"></div>
-          <div style="font-size:0.88rem; color:#111; font-weight:400;">${modeLabel}...</div>
-          <div style="font-size:0.76rem; color:var(--muted); margin-top:4px;">Omsetter ${currentSessionMetrics?.drags?.length || 0} stigninger og høydeprofil til visuelt motiv</div>
-        </div>
-      `;
-
-      const prompt = buildBananaPrompt();
-
-      try {
-        const imageDataUrl = await callBananaImageAPI(prompt, aspectRatio, bananaRefBase64, bananaRefMime);
-        lastGeneratedBananaDataUrl = imageDataUrl;
-        const venue = document.getElementById('bananaVenueInput').value.trim();
-        const dateStr = selectedDateKey ? selectedDateKey.replace(/_/g, '-') : 'Klatreøkt';
-        const caption = `${dateStr}${venue ? ' · ' + venue : ''} · ${currentSessionMetrics?.drags?.length || 0} stigninger · ${Math.round(currentSessionMetrics?.totalAsc || 0)} m`;
-
-        stage.innerHTML = `
-          <img src="${imageDataUrl}" alt="AI Klatreplakat" />
-          <div style="margin-top:10px; font-size:0.76rem; color:var(--muted); letter-spacing:0.03em;">${caption}</div>
-        `;
-        dlBtn.classList.remove('hidden');
-      } catch (err) {
-        console.warn('Banana API ikke tilgjengelig direkte, bruker lokal høyoppløselig Topo-renderer:', err);
-        const fallbackUrl = renderLocalArtPosterCanvas(aspectRatio);
-        lastGeneratedBananaDataUrl = fallbackUrl;
-        stage.innerHTML = `
-          <img src="${fallbackUrl}" alt="Generert Klatreplakat" />
-          <div style="margin-top:10px; font-size:0.75rem; color:var(--muted);">
-            Generert med lokal Topo-motor (koble til Gemini API-proxy for full Banana 3 bildegenerering)
-          </div>
-        `;
-        dlBtn.classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function callBananaImageAPI(prompt, aspectRatio, refBase64, refMime) {
-      const apiKey = window.GEMINI_API_KEY || localStorage.getItem('GEMINI_API_KEY') || '';
-      const proxyUrl = window.BANANA_PROXY_URL || '';
-
-      if (!apiKey && !proxyUrl) {
-        throw new Error('Ingen API-nøkkel eller proxy konfigurert');
-      }
-
-      const endpoint = proxyUrl
-        ? proxyUrl
-        : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-      const parts = [{ text: prompt }];
-      if (refBase64 && refMime) {
-        parts.push({
-          inlineData: {
-            mimeType: refMime,
-            data: refBase64
-          }
-        });
-      }
-
-      const payload = {
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          responseModalities: ['IMAGE'],
-          imageConfig: { aspectRatio }
-        }
-      };
-
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const candidateParts = data?.candidates?.[0]?.content?.parts || [];
-      const imgPart = candidateParts.find(p => p.inlineData?.data);
-      if (!imgPart) throw new Error('Ingen bildedata returnert');
-
-      return `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
-    }
-
-    function renderLocalArtPosterCanvas(aspectRatio) {
-      const dims = aspectRatio === '1:1' ? [900, 900] : aspectRatio === '16:9' ? [1120, 630] : [840, 1120];
-      const [w, h] = dims;
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-
-      const styleKey = document.getElementById('bananaStyleSelect').value;
-      const isBlueprint = styleKey === 'blueprint_arch';
-
-      ctx.fillStyle = isBlueprint ? '#1b364d' : '#fafaf8';
-      ctx.fillRect(0, 0, w, h);
-
-      const margin = Math.round(w * 0.075);
-      ctx.strokeStyle = isBlueprint ? 'rgba(255,255,255,0.35)' : '#111111';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(margin, margin, w - margin * 2, h - margin * 2.3);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(margin, margin, w - margin * 2, h - margin * 2.3);
-      ctx.clip();
-
-      ctx.strokeStyle = isBlueprint ? 'rgba(255,255,255,0.12)' : '#e6e6e0';
-      ctx.lineWidth = 1;
-      for (let i = 1; i <= 5; i++) {
-        const y = margin + ((h - margin * 2.3) / 6) * i;
-        ctx.beginPath();
-        ctx.moveTo(margin, y + (i % 2 === 0 ? -18 : 18));
-        ctx.lineTo(w - margin, y + (i % 2 === 0 ? 22 : -22));
-        ctx.stroke();
-      }
-
-      const drags = currentSessionMetrics?.drags?.length
-        ? currentSessionMetrics.drags
-        : [{ height: 7.5, avgHr: 138 }, { height: 11.2, avgHr: 158 }, { height: 9.0, avgHr: 145 }, { height: 12.8, avgHr: 164 }, { height: 8.4, avgHr: 132 }];
-
-      const maxH = Math.max(...drags.map(d => d.height), 10);
-      const plotLeft = margin + 48;
-      const plotRight = w - margin - 48;
-      const plotTop = margin + 54;
-      const plotBottom = h - margin * 2.3 + margin - 48;
-      const plotH = plotBottom - plotTop;
-      const stepX = (plotRight - plotLeft) / Math.max(1, drags.length);
-
-      drags.forEach((d, idx) => {
-        const cx = plotLeft + stepX * (idx + 0.5);
-        const routeH = (d.height / maxH) * (plotH * 0.88);
-        const holds = Math.max(4, Math.min(9, Math.round(d.height / 1.5)));
-
-        const pts = [{ x: cx, y: plotBottom }];
-        for (let k = 1; k <= holds; k++) {
-          const frac = k / holds;
-          const jitter = k === holds ? 0 : Math.sin(idx * 2.1 + k * 1.7) * Math.min(24, stepX * 0.25);
-          pts.push({ x: cx + jitter, y: plotBottom - frac * routeH });
-        }
-
-        ctx.strokeStyle = isBlueprint ? 'rgba(255,255,255,0.65)' : '#999992';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-        ctx.stroke();
-
-        pts.slice(1).forEach((p, hIdx) => {
-          const hr = d.avgHr || 135;
-          ctx.fillStyle = isBlueprint
-            ? '#7dd3fc'
-            : hr >= 155
-              ? '#b65d68'
-              : hIdx % 3 === 0
-                ? '#5f7f3b'
-                : hIdx % 3 === 1
-                  ? '#3f6f93'
-                  : '#a7864d';
-
-          ctx.beginPath();
-          if (hr >= 155 && hIdx === pts.length - 2) {
-            ctx.moveTo(p.x, p.y - 11);
-            ctx.lineTo(p.x + 10, p.y + 8);
-            ctx.lineTo(p.x - 10, p.y + 8);
-            ctx.closePath();
-          } else {
-            ctx.arc(p.x, p.y, 7 + (hIdx % 3), 0, Math.PI * 2);
-          }
-          ctx.fill();
-
-          if (hIdx === pts.length - 2) {
-            ctx.strokeStyle = isBlueprint ? '#fff' : '#111';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 15, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-        });
-      });
-
-      ctx.restore();
-
-      const venue = document.getElementById('bananaVenueInput').value.trim() || 'REDPOINT CLIMBING LOG';
-      const dateStr = selectedDateKey ? selectedDateKey.replace(/_/g, '.') : 'TOPO EDITION';
-      const totalM = Math.round(currentSessionMetrics?.totalAsc || drags.reduce((a, b) => a + b.height, 0));
-
-      ctx.fillStyle = isBlueprint ? '#ffffff' : '#111111';
-      ctx.font = '300 28px "Jost", "Helvetica Neue", sans-serif';
-      ctx.fillText(venue.toUpperCase(), margin, h - margin * 1.45);
-
-      ctx.fillStyle = isBlueprint ? 'rgba(255,255,255,0.75)' : '#70706b';
-      ctx.font = '300 17px "Jost", "Helvetica Neue", sans-serif';
-      ctx.fillText(`${dateStr}   ·   ${drags.length} PITCHES   ·   ${totalM}M VERTICAL`, margin, h - margin * 1.05);
-
-      return canvas.toDataURL('image/png');
-    }
-
-    function downloadBananaImage() {
-      if (!lastGeneratedBananaDataUrl) return;
-      const a = document.createElement('a');
-      a.href = lastGeneratedBananaDataUrl;
-      const prefix = selectedDateKey || 'redpoint_klatreplakat';
-      a.download = `${prefix}_topo_art.png`;
-      a.click();
     }
 
     function playClimbingWall() {
@@ -1760,10 +1432,12 @@
                 }
               }
 
+              const dur = (t0 && t1) ? Math.max(1, Math.round((t1 - t0) / 1000)) : slice.length;
               drags.push({
                 start: t0 ? t0.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : `#${startIdx}`,
-                dur: (t0 && t1) ? Math.max(1, Math.round((t1 - t0) / 1000)) : slice.length,
+                dur,
                 height: h,
+                vertRate: +(h / (dur / 60)).toFixed(1),
                 avgHr: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : null,
                 steps
               });
@@ -1795,6 +1469,133 @@
       const spanSec = times.length >= 2 ? Math.max(0, Math.round((times[times.length - 1] - times[0]) / 1000)) : 0;
 
       return { drags, totalAsc, maxDrag, avgDrag, avgHr, maxHr, spanSec, smoothAlts, times };
+    }
+
+    function renderSessionAnalytics(session, m) {
+      const kpiGrid = document.getElementById('analyticsKpiGrid');
+      const breakdownGrid = document.getElementById('analyticsBreakdownGrid');
+      if (!kpiGrid || !breakdownGrid) return;
+
+      const totalDragDurSec = m.drags.reduce((acc, d) => acc + d.dur, 0);
+      const activeRatio = m.spanSec > 0 ? Math.min(100, Math.round((totalDragDurSec / m.spanSec) * 100)) : 0;
+      const avgVertRate = totalDragDurSec > 0 ? (m.totalAsc / (totalDragDurSec / 60)).toFixed(1) : '0.0';
+      const medianHeight = m.drags.length
+        ? m.drags.map(d => d.height).sort((a, b) => a - b)[Math.floor(m.drags.length / 2)].toFixed(1)
+        : '0.0';
+
+      kpiGrid.innerHTML = [
+        { l: 'Aktiv klatretid', v: `${Math.floor(totalDragDurSec / 60)}m ${totalDragDurSec % 60}s`, s: `${activeRatio}% av øktens tidsrom` },
+        { l: 'Vertikalt tempo', v: `${avgVertRate} m/min`, s: 'Gjennomsnitt i stigninger' },
+        { l: 'Median stigning', v: m.drags.length ? `${medianHeight} m` : '—', s: 'Midtverdi (høyde)' },
+        { l: 'Snitt varighet / drag', v: m.drags.length ? `${Math.round(totalDragDurSec / m.drags.length)} s` : '—', s: 'Tid per registrert stigning' }
+      ].map(c => `
+        <div class="stat-card">
+          <div class="stat-label">${c.l}</div>
+          <div class="stat-value">${c.v}</div>
+          <div class="stat-sub">${c.s}</div>
+        </div>
+      `).join('');
+
+      if (!showPulseZonesInAnalytics) {
+        const bands = [
+          { label: '< 4.0 m', min: 0, max: 4 },
+          { label: '4.0–5.9 m', min: 4, max: 6 },
+          { label: '6.0–7.9 m', min: 6, max: 8 },
+          { label: '8.0–9.9 m', min: 8, max: 10 },
+          { label: '10.0+ m', min: 10, max: Infinity }
+        ];
+        const bandCounts = bands.map(b => ({
+          label: b.label,
+          count: m.drags.filter(d => d.height >= b.min && d.height < b.max).length
+        }));
+        const maxBand = Math.max(1, ...bandCounts.map(x => x.count));
+
+        const topDrags = m.drags
+          .slice()
+          .sort((a, b) => b.height - a.height)
+          .slice(0, 5);
+        const maxTopH = Math.max(1, ...topDrags.map(d => d.height));
+
+        breakdownGrid.innerHTML = `
+          <div class="stats-mini-card">
+            <div class="stats-mini-title">Fordeling av høydebånd</div>
+            ${bandCounts.map(item => `
+              <div class="bar-row">
+                <div class="bar-row-meta">
+                  <span>${item.label}</span>
+                  <strong>${item.count}</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width:${Math.round((item.count / maxBand) * 100)}%"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="stats-mini-card">
+            <div class="stats-mini-title">Topp 5 høyeste stigninger</div>
+            ${topDrags.length ? topDrags.map((d, i) => `
+              <div class="bar-row">
+                <div class="bar-row-meta">
+                  <span>#${i + 1} (${d.start.slice(0, 5)})</span>
+                  <strong>${d.height.toFixed(1)} m</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width:${Math.round((d.height / maxTopH) * 100)}%; background:var(--success);"></div>
+                </div>
+              </div>
+            `).join('') : `<div class="subtitle">Ingen stigninger registrert.</div>`}
+          </div>
+        `;
+      } else {
+        const hrs = (session.records || []).map(r => r.heart_rate).filter(v => typeof v === 'number' && v > 0);
+        const zones = [
+          { label: '< 120 bpm (Rolig)', count: hrs.filter(v => v < 120).length },
+          { label: '120–139 bpm (Moderat)', count: hrs.filter(v => v >= 120 && v < 140).length },
+          { label: '140–159 bpm (Tempo)', count: hrs.filter(v => v >= 140 && v < 160).length },
+          { label: '160+ bpm (Høy intensitet)', count: hrs.filter(v => v >= 160).length }
+        ];
+        const totalHrPts = Math.max(1, hrs.length);
+
+        const fastestDrags = m.drags
+          .slice()
+          .sort((a, b) => b.vertRate - a.vertRate)
+          .slice(0, 5);
+        const maxRate = Math.max(1, ...fastestDrags.map(d => d.vertRate));
+
+        breakdownGrid.innerHTML = `
+          <div class="stats-mini-card">
+            <div class="stats-mini-title">Pulssoner (andel av målinger)</div>
+            ${hrs.length ? zones.map(z => {
+              const pct = Math.round((z.count / totalHrPts) * 100);
+              return `
+                <div class="bar-row">
+                  <div class="bar-row-meta">
+                    <span>${z.label}</span>
+                    <strong>${pct}%</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" style="width:${pct}%; background:var(--accent-2);"></div>
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="subtitle">Ingen pulsdata i denne økten.</div>`}
+          </div>
+          <div class="stats-mini-card">
+            <div class="stats-mini-title">Raskeste vertikale tempo</div>
+            ${fastestDrags.length ? fastestDrags.map((d, i) => `
+              <div class="bar-row">
+                <div class="bar-row-meta">
+                  <span>#${i + 1} (${d.height.toFixed(1)} m)</span>
+                  <strong>${d.vertRate.toFixed(1)} m/min</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width:${Math.round((d.vertRate / maxRate) * 100)}%; background:var(--warning);"></div>
+                </div>
+              </div>
+            `).join('') : `<div class="subtitle">Ingen stigninger registrert.</div>`}
+          </div>
+        `;
+      }
     }
 
     function recalcAll() {
@@ -1832,16 +1633,18 @@
             <td>${d.start}</td>
             <td>${d.dur} s</td>
             <td><strong>${d.height.toFixed(1)} m</strong></td>
+            <td>${d.vertRate.toFixed(1)} m/min</td>
             <td>${d.avgHr ? d.avgHr + ' bpm' : '—'}</td>
           </tr>
         `).join('')
-        : `<tr><td colspan="5" style="color:var(--muted)">Ingen stigninger funnet med valgt grense.</td></tr>`;
+        : `<tr><td colspan="6" style="color:var(--muted)">Ingen stigninger funnet med valgt grense.</td></tr>`;
 
       document.getElementById('metaTableBody').innerHTML = Object.entries(currentSession.metadata).map(([k, v]) => `
         <tr><td style="color:var(--muted)">${k}</td><td>${v}</td></tr>
       `).join('');
 
       renderRawTable(currentSession.records);
+      renderSessionAnalytics(currentSession, m);
       renderSessionViz();
     }
 
@@ -2221,15 +2024,6 @@
         sessionChartInstance = null;
       }
 
-      if (mode === 'ai_poster') {
-        wallBox.classList.add('hidden');
-        chartBox.classList.add('hidden');
-        relAltLabel.classList.add('hidden');
-        smoothLabel.classList.add('hidden');
-        scrollToBananaStudio();
-        return;
-      }
-
       if (mode === 'climbing_wall') {
         wallBox.classList.remove('hidden');
         chartBox.classList.add('hidden');
@@ -2470,7 +2264,8 @@
           const v = r[k];
           return v instanceof Date ? v.toISOString() : (v ?? '');
         }).join(','))
-      ].join('\n');
+      ].join('
+');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
